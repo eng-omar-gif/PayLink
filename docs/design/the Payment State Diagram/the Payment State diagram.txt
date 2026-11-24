@@ -1,0 +1,84 @@
+@startuml payment-state-diagram
+title PayLink - Payment Lifecycle State Machine (BR-16)
+ 
+hide empty description
+left to right direction
+ 
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam ArrowColor #444444
+skinparam ArrowFontSize 11
+skinparam state {
+  BackgroundColor #F5F7FA
+  BorderColor #5B6B7F
+  FontSize 13
+  BackgroundColor<<final>> #E2F0D9
+  BorderColor<<final>> #2E7D32
+  BackgroundColor<<failed>> #FDE9D9
+  BorderColor<<failed>> #C0504D
+  BackgroundColor<<uncertain>> #FFF4CC
+  BorderColor<<uncertain>> #B8860B
+}
+ 
+' ---- Payment states (exactly 8) ----
+state Initiated
+state FundsHeld
+state SentToBiller
+state Unknown <<uncertain>>
+state Failed <<failed>>
+state Completed <<final>>
+state Rejected <<final>>
+state Refunded <<final>>
+ 
+' ---- Initial pseudo-state (not a payment transition) ----
+[*] --> Initiated
+ 
+' ---- The 9 permitted transitions ----
+Initiated --> FundsHeld : fraud checks pass\n[sufficient wallet funds]
+Initiated --> Rejected : fraud check fails\n[or insufficient wallet funds]
+ 
+FundsHeld --> SentToBiller : request sent to biller
+ 
+SentToBiller --> Completed : biller confirms payment
+SentToBiller --> Failed : biller definitively refuses
+SentToBiller --> Unknown : no final response\n[within 10 seconds]
+ 
+Unknown --> Completed : late confirmation\n[or status re-query confirms success]
+Unknown --> Failed : late refusal\n[or authoritative complete reconciliation confirms non-receipt]
+ 
+Failed --> Refunded : hold released successfully\n[full principal + fee]
+ 
+' ---- Notes (no extra states or transitions) ----
+note bottom of Unknown
+  **Unknown behaviour (BR-10 to BR-12, D-10, D-15)**
+  - Customer sees "Processing"
+  - Held amount stays reserved
+  - NO automatic refund or release
+  - Max 3 status re-queries at 1, 5 and 15 min
+    after entering Unknown; they use the original
+    payment reference and never resubmit payment
+  - Stops on a final result; if inconclusive,
+    stays Unknown and awaits reconciliation
+end note
+ 
+note bottom of Failed
+  **Failed behaviour (BR-16, BR-17)**
+  - Biller definitively refused, or non-receipt
+    was established
+  - Stays Failed until the hold release succeeds;
+    if release fails, the payment remains Failed
+  - Full principal and fee must be released
+end note
+ 
+note top of Completed
+  **Final states: Completed, Rejected, Refunded**
+  No transitions leave them. Forbidden transitions,
+  late refusals and duplicate callbacks are rejected
+  and logged without changing state or money.
+  A completed-payment refund (FR-27) is a separate
+  adjustment; the original payment stays Completed.
+end note
+ 
+@enduml
+
+has context menu

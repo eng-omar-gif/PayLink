@@ -1,0 +1,840 @@
+@startuml PayLink_Domain_Class_Diagram
+title PayLink Phase 1 - Domain Class Diagram (final)\nSource of truth: PayLink Requirements Pack, 21 November 2026
+
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam packageStyle rectangle
+skinparam linetype polyline
+skinparam nodesep 40
+skinparam ranksep 60
+hide empty members
+
+legend right
+  VO = Value Object. (derived) = computed, never stored or editable.
+  [INFERRED] = added by the team. [TEAM TO CONFIRM] = proposed decision D-xx, not yet agreed.
+  Every monetary attribute is typed Money (exact decimal, EGP, 0.01).
+endlegend
+
+' ======================================================
+package "Shared Value Objects" as SHARED {
+  class Money <<VO>> {
+    - amount : BigDecimal (scale 2, never floating point)
+    - currency : String = "EGP"
+    + add(other : Money) : Money
+    + subtract(other : Money) : Money
+    + isNegative() : boolean
+    + compareTo(other : Money) : int
+  }
+  class PaymentReference <<VO>> {
+    - value : String
+  }
+  class IdempotencyKey <<VO>> {
+    - value : String
+  }
+}
+
+' ======================================================
+package "Identity & Access" as IAM {
+  enum UserStatus {
+    Active
+    Disabled
+  }
+  enum VerificationLevel {
+    Basic
+    Verified
+  }
+  enum VerificationStatus {
+    Requested
+    Approved
+    Rejected
+  }
+  enum BlockType {
+    Manual
+    Velocity
+  }
+
+  abstract class User {
+    - userId : UUID
+    - contactIdentifier : String (unique)
+    - credentialHash : String
+    - displayName : String
+    - status : UserStatus
+    + authenticate(credentials) : boolean
+    + isAuthorisedFor(action) : boolean
+  }
+  class Customer {
+    - verificationLevel : VerificationLevel
+    + dailyLimit(policy : LimitPolicy) : Money
+    + dailyExposure(day : LocalDate) : Money (derived)
+    + hasActiveBlock(at : Instant) : boolean
+    + upgrade(approval : Verification)
+  }
+  class Agent {
+    - agentCode : String
+    + holdsConsentFrom(customer : Customer, at : Instant) : boolean
+  }
+  class Admin
+  class SupportEmployee {
+    + placeManualBlock(customer : Customer, reason : String) : AccountBlock
+    + removeManualBlock(block : AccountBlock, reason : String)
+  }
+  class Verification {
+    - verificationId : UUID
+    - status : VerificationStatus
+    - requestedAt : Instant
+    - decidedAt : Instant
+    - simulatedEvidence : String
+    + approve(by : Admin)
+    + reject(by : Admin, reason : String)
+  }
+  class AccountBlock {
+    - blockId : UUID
+    - type : BlockType
+    - reason : String
+    - startsAt : Instant
+    - expiresAt : Instant
+    - removedAt : Instant
+    + isActiveAt(t : Instant) : boolean
+    + remove(by : SupportEmployee, reason : String)
+  }
+  class CustomerConsent {
+    - consentId : UUID
+    - recordedAt : Instant
+    - revokedAt : Instant
+    - simulatedConfirmationRef : String
+    + isValidAt(t : Instant) : boolean
+  }
+
+  User <|-- Customer
+  User <|-- Agent
+  User <|-- Admin
+  User <|-- SupportEmployee
+  Customer "1" *-- "0..*" Verification : verification history
+  Customer "1" *-- "0..*" AccountBlock : blocks
+  Customer "1" -- "0..*" CustomerConsent : grants
+  Agent "1" -- "0..*" CustomerConsent : relies on
+  Verification "0..*" --> "0..1" Admin : approvedBy
+  AccountBlock "0..*" --> "0..1" SupportEmployee : placedBy (Manual only)
+}
+note bottom of User
+  Role is expressed by subclass; role data is not duplicated.
+  The pack names no separate Account class, so account state (level, blocks)
+  lives on Customer [ASSUMPTION].
+  US-29 / FR-29 / BR-23 [INFERRED]: authenticate before any protected operation.
+  Registration needs unique contact identifier and credentials (BR-23).
+  Verification upgrade needs Admin approval (D-18 [TEAM TO CONFIRM]).
+end note
+note bottom of AccountBlock
+  BR-09 / BR-23 / D-06: Velocity block = 10 minutes, expiresAt set at creation, not extended
+  by attempts made during it. Only Manual blocks can be removed by Support.
+  Any active block rejects new payments but never cancels existing holds (FR-21).
+end note
+
+' ======================================================
+package "Wallet & Ledger" as WAL {
+  enum LedgerMovementType {
+    FundingCredit
+    Hold
+    HoldRelease
+    HoldCharge
+    CommissionCredit
+    RefundCredit
+    FeeIncomeReversal
+    CommissionRecovery
+    CommissionCost
+  }
+  enum BalanceBucket {
+    Available
+    Held
+  }
+  enum EntryDirection {
+    Credit
+    Debit
+  }
+  enum SystemAccountPurpose {
+    FeeIncome
+    BillerPrincipal
+    CommissionCost
+  }
+  enum FundingMethod {
+    SimulatedCard
+    AgentCash
+  }
+  enum FundingStatus {
+    Pending
+    Confirmed
+    Refused
+  }
+  enum HoldStatus {
+    Active
+    Charged
+    Released
+  }
+
+  abstract class LedgerAccount {
+    - accountId : UUID
+    + balance(bucket : BalanceBucket) : Money (derived)
+  }
+  class Wallet {
+    + availableBalance() : Money (derived, read-only)
+    + heldBalance() : Money (derived, read-only)
+    + hold(amount : Money, ref : PaymentReference) : LedgerMovement
+    + releaseHold(hold : PaymentHold) : LedgerMovement
+    + chargeHold(hold : PaymentHold, fee : Money) : LedgerMovement
+    + credit(amount : Money, type : LedgerMovementType, ref : String) : LedgerMovement
+  }
+  class SystemAccount {
+    - purpose : SystemAccountPurpose
+  }
+  class LedgerMovement {
+    - movementId : UUID
+    - type : LedgerMovementType
+    - reference : String
+    - reason : String
+    - createdAt : Instant
+  }
+  class LedgerEntry {
+    - entryId : UUID
+    - bucket : BalanceBucket
+    - direction : EntryDirection
+    - amount : Money
+  }
+  class FundingTransaction {
+    - fundingReference : String (unique)
+    - method : FundingMethod
+    - amount : Money
+    - status : FundingStatus
+    - requestedAt : Instant
+    - confirmedAt : Instant
+    + confirm() : LedgerMovement
+    + refuse()
+  }
+  class PaymentHold {
+    - holdId : UUID
+    - amount : Money
+    - status : HoldStatus
+    - createdAt : Instant
+    + charge()
+    + release()
+  }
+
+  LedgerAccount <|-- Wallet
+  LedgerAccount <|-- SystemAccount
+  LedgerMovement "1" *-- "2..*" LedgerEntry : entries (append-only)
+  LedgerAccount "1" -- "0..*" LedgerEntry : posted to
+  Wallet "1" -- "0..*" FundingTransaction : funded by
+  FundingTransaction "0..1" --> "0..1" LedgerMovement : credit (once only)
+  PaymentHold "0..*" --> "1" Wallet : reserves funds of
+  PaymentHold "1" --> "1..*" LedgerMovement : hold, release, charge
+}
+note bottom of LedgerAccount
+  BR-14 / FR-05 / NFR-01: balances are never stored or overwritten; they are summed from
+  append-only LedgerEntry rows. Never negative. Concurrent admissions must not oversubscribe
+  available money (HC-4), so Wallet.hold must be atomic.
+  Each LedgerEntry belongs to exactly 1 LedgerAccount. A movement balances: debits = credits.
+  Example HoldCharge (AC-05.1): debit Held(wallet) total; credit BillerPrincipal principal;
+  credit FeeIncome fee.
+  SystemAccount (FeeIncome, BillerPrincipal, CommissionCost) is a modelling choice
+  [ASSUMPTION / TEAM TO CONFIRM]: the pack requires fee income, principal and commission
+  postings (AC-05.1, AC-17.1, AC-27.4) but does not prescribe their account structure.
+end note
+note right of FundingTransaction
+  BR-21 / D-21 [TEAM TO CONFIRM]: credit only on simulated-card confirmation or an authorised
+  Agent's recorded cash receipt; one fundingReference credits at most once (AC-04.3);
+  unconfirmed funding creates no movement; funding earns no commission.
+end note
+note bottom of PaymentHold
+  BR-17 / FR-12: principal + fee is held before the biller is contacted. Charged once on
+  Completed; released in full on Failed (to Refunded). Stays Active while Unknown (BR-11).
+end note
+
+' ======================================================
+package "Billers & Catalog" as CAT {
+  enum CatalogStatus {
+    Active
+    Disabled
+  }
+  enum ServiceType {
+    Electricity
+    Water
+    MobileTopUp
+    Internet
+  }
+  enum ProtocolStyle {
+    RestJson
+    SoapXmlOverHttp
+    BatchCsv
+  }
+  enum CompletionMode {
+    ImmediateConfirmation
+    SynchronousDecision
+    AsyncCallback
+    DailyBatchFile
+  }
+
+  class Biller {
+    - billerId : UUID
+    - name : String
+    - status : CatalogStatus
+    - protocol : ProtocolStyle
+    - completionMode : CompletionMode
+    - integrationCode : String
+    - optional : boolean
+    - operational : boolean
+    + disable()
+    + isAvailable() : boolean
+  }
+  class Service {
+    - serviceId : UUID
+    - name : String
+    - type : ServiceType
+    - status : CatalogStatus
+    + disable()
+    + isAvailable() : boolean
+  }
+  class RequiredInputField {
+    - fieldName : String
+    - label : String
+    - dataType : String
+    - mandatory : boolean
+    + validate(value : String) : boolean
+  }
+  class BillDetails <<VO>> {
+    - billAmount : Money
+    - billerBillReference : String
+  }
+  interface BillerIntegration <<port>> {
+    + supportsLiveInquiry() : boolean
+    + inquire(identifiers : Map<String, String>) : BillDetails
+    + submitPayment(ref : PaymentReference, principal : Money, identifiers : Map<String, String>) : BillerResult
+    + queryStatus(ref : PaymentReference) : BillerResult
+    + interpretCallback(callback : BillerCallback) : BillerResult
+  }
+  class ElectroCoIntegration
+  class AquaCoIntegration
+  class TopUpNetIntegration
+  class NetCoIntegration <<optional>>
+
+  Biller "1" *-- "1..*" Service : offers
+  Service "1" *-- "0..*" RequiredInputField : requires
+  Biller "1" ..> "1" BillerIntegration : resolved by integrationCode
+  BillerIntegration <|.. ElectroCoIntegration
+  BillerIntegration <|.. AquaCoIntegration
+  BillerIntegration <|.. TopUpNetIntegration
+  BillerIntegration <|.. NetCoIntegration
+}
+note bottom of BillerIntegration
+  BR-26 / HC-8: a new biller = one new BillerIntegration + catalog configuration only;
+  no change to existing integrations or other modules.
+  ElectroCo: REST/JSON, meter-number inquiry, immediate confirmation.
+  AquaCo: SOAP-style XML over HTTP, 2-4 s, own error codes (e.g. BILL_ALREADY_PAID),
+  refuses an amount above its bill.
+  TopUpNet: REST/JSON, immediate acceptance is NOT completion (D-14 [TEAM TO CONFIRM]);
+  final success/failed callback arrives minutes later.
+end note
+note bottom of NetCoIntegration
+  OPTIONAL, not delivered (D-13 [TEAM TO CONFIRM]): daily CSV payment file, no live inquiry,
+  result file next morning. Specification and fee rule (BR-05) are kept; the Biller is
+  configured optional=true and operational=false. No live inquiry or payment is modelled.
+end note
+note bottom of Service
+  FR-06 / FR-07: disabled billers or services admit no new inquiry or payment, but earlier
+  payments can still be resolved (AC-06.2). Min/max amounts are LimitPolicy values, not Service fields.
+end note
+
+' ======================================================
+package "Inquiry & Pricing" as PRC {
+  enum InquiryStatus {
+    Found
+    BillNotFound
+    Error
+  }
+  enum QuoteStatus {
+    Offered
+    Accepted
+    Superseded
+  }
+  enum FeeType {
+    Fixed
+    Percentage
+    Tiered
+  }
+
+  class BillInquiry {
+    - inquiryReference : String
+    - billIdentifiers : Map<String, String>
+    - status : InquiryStatus
+    - details : BillDetails
+    - errorReason : String
+    - inquiredAt : Instant
+  }
+  class PaymentQuote {
+    - quoteId : UUID
+    - billIdentifiers : Map<String, String>
+    - principal : Money
+    - fee : Money
+    - total : Money
+    - status : QuoteStatus
+    - acceptedAt : Instant
+    + accept()
+    + isStillValidFor(service : Service, identifiers : Map<String, String>) : boolean
+  }
+  class FeeSnapshot <<VO>> {
+    - feeRuleId : UUID
+    - feeType : FeeType
+    - appliedPromotionId : UUID
+    - feeAmount : Money
+  }
+  class FeeRule {
+    - feeRuleId : UUID
+    - feeType : FeeType
+    - fixedFee : Money
+    - percentage : BigDecimal
+    - minimumFee : Money
+  }
+  class FeeTier {
+    - upToPrincipalInclusive : Money (null means no upper bound)
+    - fee : Money
+  }
+  class Promotion {
+    - promotionId : UUID
+    - startsAt : Instant
+    - endsAt : Instant
+    - zeroFee : boolean
+    + isActiveAt(t : Instant) : boolean
+  }
+  class LimitPolicy {
+    - minPayment : Money
+    - maxPayment : Money
+    - basicDailyLimit : Money
+    - verifiedDailyLimit : Money
+    - velocityMaxAttempts : int
+    - velocityWindowSeconds : int
+    - velocityBlockMinutes : int
+    + dailyLimitFor(level : VerificationLevel) : Money
+  }
+  class FeeCalculator <<Domain Service>> {
+    + calculate(rule : FeeRule, promo : Promotion, principal : Money, at : Instant) : FeeSnapshot
+  }
+
+  BillInquiry "0..*" --> "1" Customer : requestedBy
+  BillInquiry "0..*" --> "1" Service : for
+  PaymentQuote "0..*" --> "0..1" BillInquiry : based on (utilities only)
+  PaymentQuote "0..*" --> "1" Service : for
+  PaymentQuote "1" *-- "1" FeeSnapshot : accepted fee snapshot
+  Service "1" -- "1" FeeRule : priced by
+  FeeRule "1" *-- "0..*" FeeTier : tiers (Tiered only)
+  Promotion "0..*" --> "1" Biller : zero fee for exactly 1 biller
+  FeeCalculator ..> FeeRule
+  FeeCalculator ..> Promotion
+  FeeCalculator ..> FeeSnapshot : creates
+}
+note bottom of PaymentQuote
+  BR-20 / D-09 / D-19 [TEAM TO CONFIRM]: utility principal = latest accepted full inquiry
+  amount; AquaCo never above its bill; changed bill/service/input needs a fresh accepted
+  quote; top-ups use the validated requested amount (no inquiry).
+  BR-07: accepting the quote fixes fee and promotion (FeeSnapshot).
+  Failed inquiry or BillNotFound creates no payable quote and holds no money (FR-08).
+  The pack specifies no quote expiry, so none is modelled.
+end note
+note bottom of FeeRule
+  Configurable data (BR-03..BR-05, FR-24), not hard-coded behaviour.
+  Defaults: Electricity and Water Fixed 2.50; MobileTopUp Percentage 1.5%, minimum 1;
+  Internet Tiered 2 up to and including 200, 4 above. BR-06: exact decimal, half-up
+  rounding once after applying the minimum (D-17 [TEAM TO CONFIRM]).
+  Promotion window: start inclusive, end exclusive, Africa/Cairo (BR-07).
+end note
+note bottom of LimitPolicy
+  BR-01 / BR-02 / BR-09, configurable without redeploy (FR-24). Defaults: min 5, max 10,000,
+  basic daily 5,000, verified daily 30,000; velocity: more than 5 attempts in 60 s = 10 min block.
+  Limits apply to principal, not fee (D-07). Day = Africa/Cairo calendar day (BR-19).
+end note
+
+' ======================================================
+package "Payments" as PAY {
+  enum PaymentState {
+    Initiated
+    FundsHeld
+    SentToBiller
+    Unknown
+    Completed
+    Failed
+    Rejected
+    Refunded
+  }
+  enum BillerOutcome {
+    Confirmed
+    Refused
+    AcceptedPending
+    NoFinalAnswer
+  }
+  enum CallbackProcessing {
+    Applied
+    DuplicateIgnored
+    Unmatched
+  }
+  enum RejectionReason {
+    DisabledService
+    AccountBlocked
+    VelocityBlock
+    BelowMinimum
+    AboveSingleMaximum
+    DailyLimitExceeded
+    InsufficientFunds
+    AuditUnavailable
+  }
+
+  class Payment {
+    - paymentReference : PaymentReference (unique)
+    - principal : Money
+    - fee : Money
+    - total : Money
+    - state : PaymentState
+    - rejectionReason : RejectionReason
+    - admissionDay : LocalDate
+    - billerReference : String
+    - createdAt : Instant
+    - unknownSince : Instant
+    + holdFunds() : PaymentHold
+    + sendToBiller()
+    + complete(result : BillerResult)
+    + fail(result : BillerResult)
+    + markUnknown()
+    + releaseHold()
+    + reject(reason : RejectionReason)
+    - transitionTo(target : PaymentState)
+  }
+  class PaymentStateHistory {
+    - fromState : PaymentState
+    - toState : PaymentState
+    - occurredAt : Instant
+    - reason : String
+  }
+  class BillerResult <<VO>> {
+    - outcome : BillerOutcome
+    - errorCode : String
+    - message : String
+    - receivedAt : Instant
+  }
+  class IdempotencyRecord {
+    - key : IdempotencyKey
+    - operation : String
+    - requestFingerprint : String
+    - recordedResult : String
+    - createdAt : Instant
+    + matches(fingerprint : String) : boolean
+  }
+  class StatusRequery {
+    - sequenceNo : int
+    - scheduledFor : Instant
+    - executedAt : Instant
+    - outcome : BillerOutcome
+  }
+  class BillerCallback {
+    - callbackId : UUID
+    - receivedReference : String
+    - outcome : BillerOutcome
+    - receivedAt : Instant
+    - processing : CallbackProcessing
+  }
+  class PaymentAdmissionService <<Domain Service>> {
+    + check(payment : Payment, policy : LimitPolicy, at : Instant) : RejectionReason
+  }
+
+  Payment "1" *-- "1..*" PaymentStateHistory : history
+  Payment "1" *-- "0..3" StatusRequery : status re-queries
+  Payment "1" *-- "0..1" BillerResult : final biller result
+  Payment "1" -- "1" IdempotencyRecord : created under
+  Payment "0..*" --> "1" PaymentQuote : accepted quote
+  Payment "0..*" --> "1" Service : pays
+  Payment "0..*" --> "1" Customer : funded from wallet of
+  Payment "0..*" --> "0..1" Agent : initiatedBy (agent payments)
+  Payment "0..*" --> "0..1" CustomerConsent : agent authorisation
+  Payment "1" -- "0..1" PaymentHold : holds funds
+  Payment "0..1" -- "0..*" BillerCallback : correlated callbacks
+  IdempotencyRecord "0..*" --> "1" Customer : scope
+  PaymentAdmissionService ..> Payment
+  PaymentAdmissionService ..> LimitPolicy
+}
+note top of Payment
+  BR-16 (the only allowed transitions):
+  Initiated to FundsHeld | Initiated to Rejected | FundsHeld to SentToBiller
+  SentToBiller to Completed | Failed | Unknown
+  Unknown to Completed | Failed | Failed to Refunded.
+  Completed, Rejected, Refunded are final.
+  BR-10: no final answer within 10 s = Unknown. TopUpNet acceptance is not final.
+  Refunded here means the failed payment's hold was released (D-03). It is NOT a refund of a
+  Completed payment (see Refunds package).
+  Unknown keeps its hold (BR-11); status re-queries at 1, 5 and 15 minutes from Unknown entry,
+  never resending the payment (BR-12, D-15).
+  Daily exposure counts principal of FundsHeld, SentToBiller, Unknown and Completed payments on
+  admissionDay (BR-01, BR-19, D-02 [TEAM TO CONFIRM]). A direct payment has no Agent.
+  Velocity counts distinct authenticated submissions including Rejected, not idempotent repeats (BR-09, D-06).
+end note
+note bottom of IdempotencyRecord
+  BR-15 / D-12 [TEAM TO CONFIRM]: scope = customer + operation, shared by direct and agent
+  channels, bound for the record lifetime. Same key and same details return the original result;
+  changed details are refused (AC-10.3). At most 1 payment and 1 charge (HC-1); concurrent
+  identical requests create 1 payment and 1 hold.
+end note
+note bottom of BillerCallback
+  FR-14 / HC-6 / D-23: correlate by payment reference; apply a final outcome once; a duplicate
+  is logged and ignored; an unmatched callback is logged and creates no payment or wallet change.
+end note
+
+' ======================================================
+package "Agent & Commission" as COM {
+  enum CommissionStatus {
+    Earned
+    Recovered
+    AbsorbedByPayLink
+  }
+  class Commission {
+    - commissionId : UUID
+    - chargedFee : Money
+    - rate : BigDecimal = 0.40
+    - amount : Money
+    - status : CommissionStatus
+    - earnedAt : Instant
+  }
+  Payment "1" -- "0..1" Commission : earns (only when Completed)
+  Agent "1" -- "0..*" Commission : earned by
+  Commission "0..1" --> "0..1" LedgerMovement : agent wallet credit
+}
+note bottom of Commission
+  BR-08 / D-04 / D-08: 40% of the charged fee, rounded once (BR-06), created only when the agent
+  payment reaches Completed. Unknown, Failed, Rejected, Refunded or a zero fee earn nothing.
+  The customer's wallet and limits fund the payment (D-11); funding earns no commission (BR-21).
+end note
+
+' ======================================================
+package "Notifications" as NOT {
+  enum NotificationChannel {
+    Sms
+    Push
+    Email
+  }
+  enum NotificationEvent {
+    PaymentCompleted
+    PaymentFailed
+  }
+  enum NotificationStatus {
+    Pending
+    Delivered
+    Undelivered
+  }
+  class Notification {
+    - notificationId : UUID
+    - event : NotificationEvent
+    - channel : NotificationChannel
+    - status : NotificationStatus
+    - content : String
+    - failureReason : String
+    + recordAttempt(delivered : boolean, reason : String)
+    + retriesUsed() : int (derived)
+    + canRetry() : boolean
+  }
+  class NotificationAttempt {
+    - attemptNo : int
+    - attemptedAt : Instant
+    - delivered : boolean
+    - failureReason : String
+  }
+  class NotificationChannelConfig {
+    - channel : NotificationChannel
+    - enabled : boolean
+    - mandatory : boolean
+    - maxRetries : int = 3
+    - retryDelay : Duration
+  }
+
+  Notification "1" *-- "0..4" NotificationAttempt : initial + up to 3 retries
+  Notification "0..*" --> "1" NotificationChannelConfig : governed by
+  Payment "1" -- "0..*" Notification : receipts
+  Notification "0..*" --> "1" Customer : recipient
+}
+note bottom of Notification
+  BR-13 / D-16 / D-20 [TEAM TO CONFIRM]: one Notification per payment, event and channel, so
+  channels retry independently. SMS and Push mandatory, Email optional, all simulated.
+  Initial attempt + at most 3 retries, then Undelivered. Failure never changes the payment and
+  never resubmits it (HC-5). Failed to Refunded and duplicate events add no receipt.
+  Rejected and Unknown get immediate operation status, not a receipt.
+end note
+
+' ======================================================
+package "Audit & Reconciliation" as AUD {
+  enum AuditCategory {
+    MoneyMovement
+    AdminAction
+  }
+  enum AuditActorType {
+    Customer
+    Agent
+    Admin
+    Support
+    System
+  }
+  enum SettlementFileStatus {
+    Accepted
+    RejectedInvalid
+    DuplicateReplay
+  }
+  enum SettlementOutcome {
+    Settled
+    Failed
+    Reversed
+  }
+  enum ReconciliationFinding {
+    Matched
+    MissingInPayLink
+    MissingInSettlement
+    AmountMismatch
+    IncompatibleOutcome
+    DayMismatch
+    UnknownResolvedCompleted
+    DefinitiveNonReceiptFailed
+  }
+
+  class AuditRecord {
+    - auditId : UUID
+    - category : AuditCategory
+    - actorId : UUID
+    - actorType : AuditActorType
+    - occurredAt : Instant
+    - reason : String
+    - subjectReference : String
+    - amounts : Money[*]
+    - changeDetails : String
+  }
+  class SettlementFile {
+    - fileId : String
+    - businessDay : LocalDate
+    - receivedAt : Instant
+    - complete : boolean
+    - authoritativeFinal : boolean
+    - status : SettlementFileStatus
+    + validate() : boolean
+  }
+  class SettlementRecord {
+    - paymentReference : String
+    - principal : Money
+    - settlementDay : LocalDate
+    - outcome : SettlementOutcome
+  }
+  class ReconciliationReport {
+    - reportId : UUID
+    - businessDay : LocalDate
+    - generatedAt : Instant
+    - matchedCount : int
+    + reconcile()
+  }
+  class ReconciliationItem {
+    - finding : ReconciliationFinding
+    - details : String
+    - reviewedAt : Instant
+  }
+
+  SettlementFile "1" *-- "0..*" SettlementRecord : rows
+  SettlementFile "0..*" --> "1" Biller : settles for
+  ReconciliationReport "0..1" --> "1" SettlementFile : based on
+  ReconciliationReport "1" *-- "0..*" ReconciliationItem : findings
+  ReconciliationItem "0..*" --> "0..1" SettlementRecord : compares
+  ReconciliationItem "0..*" --> "0..1" Payment : with
+  ReconciliationItem "0..*" --> "0..1" SupportEmployee : reviewedBy
+}
+note bottom of AuditRecord
+  BR-18 / FR-25 / NFR-05: who, when, why, reference, amounts or before/after. No money movement
+  or admin action commits without it (AC-25.2); evidence is never auto-deleted.
+  Every LedgerMovement has exactly 1 AuditRecord. Admin actions (catalog, fee, limit,
+  verification, block) are audited through subjectReference.
+end note
+note bottom of ReconciliationReport
+  FR-26 (daily settlement comparison, Should) is not the FR-28 business report.
+  BR-22 / D-23 [TEAM TO CONFIRM]: match reference + principal + business day + outcome.
+  Invalid, duplicate or incomplete files change no money; replay of an accepted file adds no
+  second effect. A settled-but-Failed/Refunded payment is flagged for Support (HC-7) and is never
+  auto-debited or reopened. Definitive non-receipt (Unknown to Failed) only from a valid,
+  complete, authoritative final file (BR-11, AC-26.3).
+end note
+
+' ======================================================
+package "Business Reporting [Could, FR-28]" as RPT {
+  class DailyBusinessReport {
+    - reportDate : LocalDate (Africa/Cairo)
+    - generatedAt : Instant
+    + generate()
+  }
+  class BillerDailySummary {
+    - completedCount : int
+    - principalTotal : Money
+    - customerTotal : Money
+    - grossFees : Money
+    - commissionsPaid : Money
+    - failureCount : int
+    - unknownCount : int
+  }
+  DailyBusinessReport "1" *-- "1..*" BillerDailySummary : one line per biller
+  BillerDailySummary "0..*" --> "1" Biller : for
+}
+note bottom of DailyBusinessReport
+  FR-28 / US-28 (Could). Read model derived from payments and ledger postings; replayed completion
+  or callback events and failures are counted once (AC-28.2). Unknown is shown separately with no
+  earned fee. Not the reconciliation report.
+end note
+
+' ======================================================
+package "Refunds [Could, optional FR-27]" as REF {
+  enum RefundStatus {
+    Requested
+    Refused
+    ApprovedAwaitingReversal
+    Paid
+  }
+  class RefundRequest {
+    - refundRequestId : UUID
+    - status : RefundStatus
+    - requestedAt : Instant
+    + approve(by : SupportEmployee, reason : String)
+    + refuse(by : SupportEmployee, reason : String)
+  }
+  class RefundApproval {
+    - decision : String
+    - reason : String
+    - decidedAt : Instant
+    - billerReversalConfirmed : boolean
+  }
+  class RefundAdjustment {
+    - refundReference : String (unique)
+    - customerCredit : Money
+    - feeIncomeReversal : Money
+    - commissionRecovered : Money
+    - commissionAbsorbedCost : Money
+    - createdAt : Instant
+  }
+
+  RefundRequest "0..*" --> "1" Payment : of Completed payment
+  RefundRequest "0..*" --> "1" Customer : requestedBy
+  RefundRequest "1" *-- "0..1" RefundApproval : decision
+  RefundApproval "0..*" --> "1" SupportEmployee : decidedBy
+  RefundRequest "1" -- "0..1" RefundAdjustment : results in
+  RefundAdjustment "0..1" --> "1" Payment : full refund of
+  RefundAdjustment "1" --> "1..*" LedgerMovement : refund and reversal postings
+}
+note bottom of RefundAdjustment
+  D-01 / D-25 / BR-24 / BR-25 [TEAM TO CONFIRM], optional Could feature.
+  Separate audited adjustment; the original Payment stays Completed (never Completed to Refunded).
+  Constraint: a Payment has at most 1 paid RefundAdjustment (multiplicity 0..1 above). Full
+  principal-plus-fee only; no partial refunds. Paid only after support approval and confirmed biller reversal.
+  Customer credit is never reduced. Commission is recovered only from the agent's available funds,
+  otherwise PayLink absorbs it (CommissionCost). No wallet goes negative.
+end note
+
+' ======================================================
+' Cross-package relationships
+Customer "1" -- "1" Wallet : owns >
+Agent "1" -- "1" Wallet : owns commission wallet >
+FundingTransaction "0..*" --> "0..1" Agent : recordedBy (cash only)
+LedgerMovement "1" --> "1" AuditRecord : audit evidence
+Customer ..> LimitPolicy : limits from
+
+@enduml

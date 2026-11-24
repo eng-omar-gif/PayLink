@@ -1,0 +1,78 @@
+
+@startuml
+left to right direction
+skinparam shadowing false
+skinparam packageStyle rectangle
+
+skinparam usecase {
+  BackgroundColor<<Must>> #E8F5E9
+  BorderColor<<Must>> #2E7D32
+  BackgroundColor<<Should>> #FFF8E1
+  BorderColor<<Should>> #F9A825
+  BackgroundColor<<Could>> #E3F2FD
+  BorderColor<<Could>> #1565C0
+}
+
+title PayLink - Support, Audit & Reporting
+
+actor "Support Employee\n(ST-04)" as Support
+actor "Admin\n(ST-03)" as Admin
+actor "Financial Regulator\n(ST-12)\nRead-only observer" as Regulator
+actor "Biller (generalised)" as AnyBiller
+
+rectangle "PayLink Backend" {
+
+  package "Support & Control" {
+    usecase "Search payment, view full history\nUS-20/FR-20" as US20 <<Must>>
+
+    usecase "Block / unblock account\nUS-21/FR-21" as US21 <<Should>>
+  }
+
+  package "Audit, Reconciliation & Reporting" {
+    usecase "Audit money movements\nand admin actions\nUS-25/FR-25" as US25 <<Must>>
+
+    usecase "Daily reconciliation report\nUS-26/FR-26" as US26 <<Should>>
+
+    usecase "Daily totals by biller\nUS-28/FR-28" as US28 <<Could>>
+  }
+}
+
+Support --> US20
+Support --> US21
+Support --> US26
+
+Admin --> US25
+Admin --> US28
+
+Regulator --> US25
+
+AnyBiller --> US26
+
+US21 ..> US25 : <<include>>
+
+note right of US25
+  <b>Audit (BR-18)</b>
+  - Money movements must be audited.
+  - Admin actions must be audited.
+  - No committed money movement or
+    admin action without audit evidence.
+end note
+
+note bottom of US26
+  Reconciliation uses biller settlement
+  information to identify discrepancies.
+end note
+
+note bottom of US20
+  Support can investigate payments
+  but cannot override payment states
+  or wallet balances.
+end note
+
+legend right
+  Green = Must
+  Yellow = Should
+  Blue = Could
+endlegend
+
+@enduml

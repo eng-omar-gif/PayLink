@@ -1,0 +1,58 @@
+@startuml refund-failed-payment
+title Refund a Failed Payment (hold release: Failed -> Refunded)
+autonumber
+
+participant "ElectroCo / AquaCo /\nTopUpNet" as Biller
+participant "Biller Adapter" as Adapter
+participant "Reconciliation" as Recon
+participant "Payment Service" as Pay
+participant "Wallet / Ledger" as Wallet
+participant "Audit Log" as Audit
+participant "Notifications" as Notif
+actor Customer
+
+== Trigger: a definite failure (one of three) ==
+alt biller refuses (e.g. BILL_ALREADY_PAID)
+    Biller -> Adapter : refusal / error code
+    Adapter -> Pay : onRefused(ref, reason)
+    Pay -> Pay : SentToBiller -> Failed
+else TopUpNet failed callback or late refusal on re-query
+    Biller -> Adapter : "failed" callback / status = failed
+    Adapter -> Pay : onRefused(ref, reason)
+    Pay -> Pay : (SentToBiller | Unknown) -> Failed
+else definitive non-receipt (complete, valid final settlement file)
+    Recon -> Pay : onNonReceipt(ref)
+    Pay -> Pay : Unknown -> Failed
+end
+
+== Release the entire hold ==
+Pay -> Pay : check transition is allowed (BR-16)
+Pay -> Wallet : releaseHold(ref, principal + fee)
+activate Wallet
+Wallet -> Wallet : ledger entries: held -> available\n(full principal + fee)
+Wallet -> Audit : record release (who, when, why, ref, amount)
+alt audit / recording available
+    Audit --> Wallet : saved
+    Wallet --> Pay : released (held -= total, available += total)
+    deactivate Wallet
+    Pay -> Pay : Failed -> Refunded (final)
+    note right of Pay
+      No fee income and no agent
+      commission for a failed payment.
+      Daily-limit exposure is removed.
+    end note
+else recording unavailable
+    Audit --> Wallet : unavailable
+    Wallet --> Pay : not committed
+    Pay -> Pay : stay Failed, retry release later\n(no unaudited money change)
+end
+
+== Notify once ==
+Pay -> Notif : failure event (ref, clear reason)
+Notif --> Customer : SMS + Push\n"This water bill has already been paid"\n+ hold fully released
+note right of Notif
+  Refunded and duplicate events
+  do not create a second receipt.
+  Provider failure does not change the payment.
+end note
+@enduml

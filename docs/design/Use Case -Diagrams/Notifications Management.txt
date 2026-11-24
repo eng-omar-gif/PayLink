@@ -1,0 +1,52 @@
+
+@startuml
+left to right direction
+skinparam shadowing false
+skinparam packageStyle rectangle
+
+skinparam usecase {
+  BackgroundColor<<Must>> #E8F5E9
+  BorderColor<<Must>> #2E7D32
+  BackgroundColor<<Should>> #FFF8E1
+  BorderColor<<Should>> #F9A825
+}
+
+title PayLink - Notifications Management
+
+actor "SMS / Push Providers\n(ST-11)" as NotifProv
+
+rectangle "PayLink Backend" {
+  package "Notification" {
+    usecase "Send completion / failure SMS and push\nUS-22/FR-22" as US22 <<Must>>
+
+    usecase "Retry failed notification\n(max 3 retries)\nUS-23/FR-23" as US23 <<Should>>
+  }
+}
+
+NotifProv --> US22
+NotifProv --> US23
+
+US23 ..> US22 : <<extend>>\n[delivery failed, retries remaining]
+
+note right of US22
+  <b>Notification triggers (D-16)</b>
+  - Payment reaches Completed or Failed.
+  - TopUpNet callback completes or fails payment.
+  - Unknown re-query completes or fails payment.
+end note
+
+note right of US23
+  <b>Notification retry (BR-13)</b>
+  - 1 initial attempt.
+  - Maximum 3 retries.
+  - Notification failure never changes
+    the payment result.
+  - Never resubmit payment.
+end note
+
+legend right
+  Green = Must
+  Yellow = Should
+endlegend
+
+@enduml

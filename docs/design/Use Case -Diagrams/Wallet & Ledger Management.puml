@@ -1,0 +1,43 @@
+
+@startuml
+left to right direction
+skinparam shadowing false
+skinparam packageStyle rectangle
+
+skinparam usecase {
+  BackgroundColor<<Must>> #E8F5E9
+  BorderColor<<Must>> #2E7D32
+}
+
+title PayLink - Wallet & Ledger Management
+
+actor "Customer\n(ST-01)" as Customer
+actor "Agent\n(ST-02)" as Agent
+
+rectangle "PayLink Backend" {
+  package "Wallet & Ledger" {
+    usecase "View balances and history\nUS-03/FR-03" as US03 <<Must>>
+    usecase "Fund wallet by simulated card\nUS-04/FR-04" as US04a <<Must>>
+    usecase "Record agent cash funding\nUS-04/FR-04" as US04b <<Must>>
+    usecase "Record ledger entries\nUS-05/FR-05" as US05 <<Must>>
+  }
+}
+
+Customer --> US03
+Customer --> US04a
+Agent --> US04b
+
+US04a ..> US05 : <<include>>
+US04b ..> US05 : <<include>>
+
+note right of US05
+  <b>Ledger</b>
+  Every wallet funding operation
+  must generate a ledger entry.
+end note
+
+legend right
+  Green = Must
+endlegend
+
+@enduml

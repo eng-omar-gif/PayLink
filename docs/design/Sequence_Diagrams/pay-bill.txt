@@ -1,0 +1,201 @@
+
+@startuml pay-bill
+title Pay a Bill (ElectroCo Example)
+autonumber
+
+actor Customer
+participant "Payment API" as API
+participant "Auth" as Auth
+participant "Payment Service" as Pay
+participant "Fraud Checks\n(Chain)" as Fraud
+participant "Wallet / Ledger" as Wallet
+participant "Biller Adapter\n(ElectroCo)" as Adapter
+participant "ElectroCo\n(Mock)" as Biller
+participant "Audit Log" as Audit
+participant "Notifications" as Notif
+
+== Authentication and Payment Request ==
+
+Customer -> API : POST /payments\n(quoteId, Idempotency-Key K)
+API -> Auth : validate login and role
+Auth --> API : authenticated customer
+
+API -> Pay : pay(customer, quoteId, K)
+
+== Idempotency Check ==
+
+Pay -> Pay : atomically reserve K\nfor customer and operation type
+
+alt K already used with same request fingerprint
+    Pay --> API : original payment and current status
+    API --> Customer : 200 original result\n(no new charge)
+
+else K used with different request fingerprint
+    Pay --> API : idempotency conflict
+    API --> Customer : 409 Conflict
+
+else new key successfully reserved
+
+    == Quote Validation ==
+
+    Pay -> Pay : validate quote ownership,\nexpiry, status and immutable amount/fee
+
+    alt invalid or expired quote
+        Pay --> API : invalid quote
+        API --> Customer : reject payment request
+
+    else valid quote
+
+        Pay -> Pay : create payment [Initiated]
+
+        == Fraud and Business Rules ==
+
+        Pay -> Fraud : run checks
+
+        note right of Fraud
+          1. Account is not blocked
+          2. Single payment: 5 - 10,000 EGP
+          3. Daily limit:
+             Basic: 5,000 EGP
+             Verified: 30,000 EGP
+          4. Velocity:
+             more than 5 attempts in 60 seconds
+             triggers a 10-minute block
+          5. Atomically reserve daily-limit exposure
+        end note
+
+        Fraud --> Pay : check result
+
+        alt fraud or limit check fails
+            Pay -> Pay : Initiated -> Rejected
+            Pay --> API : Rejected + clear reason
+            API --> Customer : rejected\n(no hold, no biller call)
+
+        else all checks pass
+
+            == Hold Funds ==
+
+            Pay -> Wallet : hold(principal + fee)
+
+            activate Wallet
+            Wallet -> Wallet : check available balance\nand hold idempotency
+
+            alt insufficient funds
+                Wallet --> Pay : insufficient funds
+                Pay -> Pay : Initiated -> Rejected
+                Pay --> API : Rejected
+                API --> Customer : insufficient funds
+
+            else sufficient funds
+
+                Wallet -> Wallet : prepare hold and ledger entries
+                Wallet -> Audit : record hold\n(who, when, why, ref, amount)
+
+                alt ledger and audit committed
+                    Audit --> Wallet : saved
+                    Wallet --> Pay : hold succeeded\navailable -= total\nheld += total
+
+                    Pay -> Pay : Initiated -> FundsHeld
+
+                    == Send Payment to Biller ==
+
+                    Pay -> Adapter : send(payment ref, principal)
+                    Pay -> Pay : FundsHeld -> SentToBiller
+
+                    Adapter -> Biller : pay request (REST/JSON)
+
+                    alt confirmed within 10 seconds
+
+                        Biller --> Adapter : paid
+                        Adapter --> Pay : CONFIRMED
+
+                        == Settle Payment ==
+
+                        Pay -> Wallet : settle hold exactly once\nusing payment reference
+
+                        activate Wallet
+                        Wallet -> Wallet : consume held principal\nand allocate service fee
+
+                        note right of Wallet
+                          Principal: biller settlement
+                          Service Fee: PayLink income
+                          Agent Commission: 40% of fee\n(if agent payment)
+                        end note
+
+                        Wallet -> Audit : record settlement,\nfee income and commission
+
+                        alt settlement and audit committed
+                            Audit --> Wallet : saved
+                            Wallet --> Pay : settlement completed
+                            deactivate Wallet
+
+                            Pay -> Pay : SentToBiller -> Completed
+
+                            Pay -> Notif : completion event\n(unique event ID)
+                            Notif -> Notif : deduplicate event
+                            Notif --> Customer : SMS + Push\n(ref, total, Completed)
+
+                            Pay --> API : Completed
+                            API --> Customer : 200 Completed (ref)
+
+                        else settlement recording unavailable
+                            Audit --> Wallet : unavailable
+                            Wallet --> Pay : settlement not committed
+                            deactivate Wallet
+
+                            note right of Pay
+                              Do not mark payment Completed
+                              until financial settlement is
+                              safely recorded.
+                              Reconcile and retry safely.
+                            end note
+
+                            Pay --> API : Processing (ref)
+                            API --> Customer : Processing + reference
+                        end
+
+                    else refused
+
+                        Biller --> Adapter : error code
+                        Adapter --> Pay : REFUSED
+
+                        Pay -> Pay : SentToBiller -> Failed
+
+                        note right of Pay
+                          Continue with:
+                          Release Held Funds After
+                          Definite Payment Failure
+                        end note
+
+                        Pay --> API : Failed + reason
+                        API --> Customer : failed + clear reason
+
+                    else no final answer within 10 seconds
+
+                        Adapter --> Pay : TIMEOUT
+                        Pay -> Pay : SentToBiller -> Unknown
+
+                        note right of Pay
+                          Keep the full hold.
+                          Do not refund automatically.
+                          Re-query at 1, 5 and 15 minutes
+                          using the original reference only.
+                        end note
+
+                        Pay --> API : Processing (ref)
+                        API --> Customer : Processing + reference
+                    end
+                else audit or ledger recording unavailable
+                    Audit --> Wallet : unavailable
+                    Wallet --> Pay : hold not committed
+                    deactivate Wallet
+
+                    Pay --> API : payment not admitted
+                    API --> Customer : temporary processing error\n(no money held)
+                end
+            end
+        end
+    end
+end
+
+@enduml

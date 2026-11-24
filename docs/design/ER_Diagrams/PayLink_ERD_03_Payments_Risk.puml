@@ -1,0 +1,405 @@
+@startuml PayLink_03_Payments_Risk
+
+' PayLink ERD presentation theme
+skinparam linetype ortho
+skinparam shadowing false
+skinparam packageStyle rectangle
+skinparam defaultFontName "Segoe UI"
+skinparam defaultFontSize 12
+skinparam titleFontSize 22
+skinparam titleFontStyle bold
+skinparam ArrowColor #52677D
+skinparam ArrowFontColor #334155
+skinparam ArrowFontSize 10
+skinparam nodesep 42
+skinparam ranksep 54
+skinparam dpi 150
+skinparam entity {
+  BackgroundColor #FFFFFF
+  BorderColor #9AAABD
+  FontColor #172B4D
+  FontSize 11
+  AttributeFontColor #334155
+}
+skinparam package {
+  BackgroundColor #F3F6FA
+  BorderColor #C3CEDB
+  FontColor #17365D
+  FontSize 15
+  FontStyle bold
+}
+skinparam legend {
+  BackgroundColor #FFFFFF
+  BorderColor #C3CEDB
+  FontColor #334155
+  FontSize 11
+}
+
+title PayLink | Payments and Fraud Control
+
+hide circle
+left to right direction
+
+legend right
+  * = Primary key (PK)
+  FK = Foreign key
+  UK = Unique constraint (single column)
+  UKn = Columns with the same tag form one composite unique constraint
+  UKF / UKFn = Filtered unique index (predicate listed in the design notes)
+  AKn = Alternate key referenced by a composite FK
+  CFKn = Columns of the same composite FK
+  computed = Persisted computed column
+  NULL = nullable column (all others are NOT NULL)
+  All money columns are DECIMAL(18,2)
+endlegend
+
+package "Focused view" {
+  entity Payments {
+      * PaymentId : BIGINT <<PK>>
+      --
+      PaymentReference : NVARCHAR(40) <<UK>>
+      IdempotencyKeyId : BIGINT <<FK>> <<UK>> <<CFK1>>
+      QuoteId : UNIQUEIDENTIFIER <<FK>> <<UK>>
+      CustomerUserId : BIGINT <<FK>> <<CFK1>> <<CFK2>>
+      AgentUserId : BIGINT NULL <<FK>> <<CFK2>>
+      AgentConsentId : BIGINT NULL <<FK>> <<UKF>> <<CFK2>>
+      WalletId : BIGINT <<FK>>
+      ServiceId : BIGINT <<FK>>
+      DailyExposureId : BIGINT NULL <<FK>>
+      PromotionId : BIGINT NULL <<FK>>
+      FeeRuleId : BIGINT NULL <<FK>>
+      PrincipalAmount : DECIMAL(18,2)
+      BaseFeeAmount : DECIMAL(18,2)
+      PromotionDiscountAmount : DECIMAL(18,2)
+      FeeAmount : DECIMAL(18,2)
+      TotalAmount : DECIMAL(18,2)
+      Currency : CHAR(3)
+      CurrentStatus : NVARCHAR(12)
+      ReasonCode : NVARCHAR(50) NULL
+      ReasonMessage : NVARCHAR(300) NULL
+      BillerTransactionRef : NVARCHAR(100) NULL
+      BusinessDate : DATE
+      ExposureReleasedAt : DATETIME2(3) NULL
+      CreatedAt : DATETIME2(3)
+      SentToBillerAt : DATETIME2(3) NULL
+      UnknownSince : DATETIME2(3) NULL
+      CompletedAt : DATETIME2(3) NULL
+      UpdatedAt : DATETIME2(3)
+      RowVersion : ROWVERSION
+    }
+
+  entity PaymentStatusHistory {
+      * HistoryId : BIGINT <<PK>>
+      --
+      PaymentId : BIGINT <<FK>> <<UK1>> <<UK2>>
+      SequenceNo : INT <<UK1>>
+      FromStatus : NVARCHAR(12) NULL
+      ToStatus : NVARCHAR(12) <<UK2>>
+      ReasonCode : NVARCHAR(50) NULL
+      ReasonMessage : NVARCHAR(300) NULL
+      TriggerSource : NVARCHAR(20)
+      TriggerRef : NVARCHAR(100) NULL
+      ChangedByUserId : BIGINT NULL <<FK>>
+      ChangedAt : DATETIME2(3)
+    }
+
+  entity BillerRequests {
+      * BillerRequestId : BIGINT <<PK>>
+      --
+      PaymentId : BIGINT <<FK>> <<UK1>>
+      RequestType : NVARCHAR(15) <<UK1>>
+      SequenceNo : TINYINT <<UK1>>
+      ScheduledAt : DATETIME2(3) NULL
+      SentAt : DATETIME2(3) NULL
+      CompletedAt : DATETIME2(3) NULL
+      Outcome : NVARCHAR(10) NULL
+      BillerErrorCode : NVARCHAR(50) NULL
+      ResponseSummary : NVARCHAR(500) NULL
+    }
+
+  entity BillerCallbackEvents {
+      * CallbackEventId : BIGINT <<PK>>
+      --
+      BillerId : BIGINT <<FK>> <<UKF1>> <<UKF2>>
+      PaymentId : BIGINT NULL <<FK>> <<UKF3>>
+      PaymentReferenceReceived : NVARCHAR(40)
+      BillerEventId : NVARCHAR(100) NULL <<UKF1>>
+      ReportedOutcome : NVARCHAR(10)
+      ReasonCode : NVARCHAR(50) NULL
+      PayloadHash : BINARY(32)
+      DedupKey : BINARY(32) <<computed>> <<UKF2>>
+      RawPayload : NVARCHAR(MAX) NULL
+      ProcessingResult : NVARCHAR(20)
+      DuplicateCount : INT
+      LastDuplicateAt : DATETIME2(3) NULL
+      ReceivedAt : DATETIME2(3)
+      ProcessedAt : DATETIME2(3) NULL
+    }
+
+  entity AgentCommissions {
+      * CommissionId : BIGINT <<PK>>
+      --
+      PaymentId : BIGINT <<FK>> <<UK>>
+      AgentUserId : BIGINT <<FK>>
+      LedgerEntryId : BIGINT <<FK>> <<UK>>
+      FeeAmountBasis : DECIMAL(18,2)
+      CommissionRate : DECIMAL(5,4)
+      CommissionAmount : DECIMAL(18,2)
+      CreatedAt : DATETIME2(3)
+    }
+
+  entity PaymentAttempts {
+      * AttemptId : BIGINT <<PK>>
+      --
+      CustomerUserId : BIGINT <<FK>> <<CFK1>>
+      IdempotencyKeyId : BIGINT <<FK>> <<UK>> <<CFK1>>
+      QuoteId : UNIQUEIDENTIFIER NULL <<FK>>
+      Outcome : NVARCHAR(15)
+      RejectionReasonCode : NVARCHAR(50) NULL
+      SubmittedAt : DATETIME2(3)
+      DecidedAt : DATETIME2(3) NULL
+    }
+
+  entity FraudCheckResults {
+      * FraudCheckResultId : BIGINT <<PK>>
+      --
+      AttemptId : BIGINT <<FK>> <<UK1>>
+      CheckType : NVARCHAR(15) <<UK1>>
+      Decision : NVARCHAR(8)
+      ReasonCode : NVARCHAR(50) NULL
+      ReasonMessage : NVARCHAR(300) NULL
+      ObservedValue : DECIMAL(18,2) NULL
+      ThresholdValue : DECIMAL(18,2) NULL
+      LimitPolicyId : BIGINT NULL <<FK>>
+      AccountBlockId : BIGINT NULL <<FK>>
+      CheckedAt : DATETIME2(3)
+    }
+
+  entity LimitPolicies {
+      * LimitPolicyId : BIGINT <<PK>>
+      --
+      VerificationLevel : NVARCHAR(10) <<UKF>>
+      DailyLimit : DECIMAL(18,2)
+      SingleMinAmount : DECIMAL(18,2)
+      SingleMaxAmount : DECIMAL(18,2)
+      VelocityMaxAttempts : TINYINT
+      VelocityWindowSeconds : SMALLINT
+      VelocityBlockMinutes : SMALLINT
+      EffectiveFrom : DATETIME2(3)
+      EffectiveTo : DATETIME2(3) NULL
+      IsActive : BIT
+    }
+
+  entity AccountBlocks {
+      * BlockId : BIGINT <<PK>>
+      --
+      UserId : BIGINT <<FK>>
+      BlockType : NVARCHAR(10)
+      Reason : NVARCHAR(300)
+      CreatedByUserId : BIGINT NULL <<FK>>
+      StartsAt : DATETIME2(3)
+      ExpiresAt : DATETIME2(3) NULL
+      RemovedAt : DATETIME2(3) NULL
+      RemovedByUserId : BIGINT NULL <<FK>>
+      RemovalReason : NVARCHAR(300) NULL
+    }
+
+  entity Users {
+      * UserId : BIGINT <<PK>>
+      --
+      Role : NVARCHAR(20)
+      FullName : NVARCHAR(150)
+      PhoneNumber : NVARCHAR(20) <<UK>>
+      Email : NVARCHAR(256) NULL <<UKF>>
+      PasswordHash : NVARCHAR(256)
+      VerificationLevel : NVARCHAR(10) NULL
+      VerificationApprovedAt : DATETIME2(3) NULL
+      AccountStatus : NVARCHAR(15)
+      EmailNotificationsEnabled : BIT
+      PushDeviceToken : NVARCHAR(256) NULL
+      CreatedAt : DATETIME2(3)
+      UpdatedAt : DATETIME2(3)
+    }
+
+  entity AgentConsents {
+      * ConsentId : BIGINT <<PK>> <<AK1>>
+      --
+      CustomerUserId : BIGINT <<FK>> <<AK1>>
+      AgentUserId : BIGINT <<FK>> <<AK1>>
+      ConsentMethod : NVARCHAR(25)
+      ConsentReference : NVARCHAR(100)
+      Status : NVARCHAR(10)
+      GrantedAt : DATETIME2(3)
+      ExpiresAt : DATETIME2(3)
+    }
+
+  entity Wallets {
+      * WalletId : BIGINT <<PK>>
+      --
+      WalletType : NVARCHAR(10)
+      UserId : BIGINT NULL <<FK>> <<UKF>>
+      SystemAccountCode : NVARCHAR(60) NULL <<UKF>>
+      Currency : CHAR(3)
+      AvailableBalance : DECIMAL(18,2)
+      HeldBalance : DECIMAL(18,2)
+      RowVersion : ROWVERSION
+      CreatedAt : DATETIME2(3)
+      UpdatedAt : DATETIME2(3)
+    }
+
+  entity BillerServices {
+      * ServiceId : BIGINT <<PK>>
+      --
+      BillerId : BIGINT <<FK>> <<UK1>>
+      ServiceCode : NVARCHAR(40) <<UK1>>
+      Name : NVARCHAR(100)
+      Category : NVARCHAR(15)
+      AmountMode : NVARCHAR(15)
+      IsActive : BIT
+      CreatedAt : DATETIME2(3)
+      UpdatedAt : DATETIME2(3)
+    }
+
+  entity DailyExposures {
+      * DailyExposureId : BIGINT <<PK>>
+      --
+      CustomerUserId : BIGINT <<FK>> <<UK1>>
+      BusinessDate : DATE <<UK1>>
+      ReservedPrincipal : DECIMAL(18,2)
+      RowVersion : ROWVERSION
+      UpdatedAt : DATETIME2(3)
+    }
+
+  entity FeeRules {
+      * FeeRuleId : BIGINT <<PK>>
+      --
+      ServiceId : BIGINT <<FK>>
+      FeeType : NVARCHAR(10)
+      FixedAmount : DECIMAL(18,2) NULL
+      RateFraction : DECIMAL(9,6) NULL
+      MinFee : DECIMAL(18,2) NULL
+      PrincipalOver : DECIMAL(18,2)
+      PrincipalUpTo : DECIMAL(18,2) NULL
+      EffectiveFrom : DATETIME2(3)
+      EffectiveTo : DATETIME2(3) NULL
+      IsActive : BIT
+      CreatedAt : DATETIME2(3)
+    }
+
+  entity Promotions {
+      * PromotionId : BIGINT <<PK>>
+      --
+      BillerId : BIGINT <<FK>>
+      Name : NVARCHAR(100)
+      FeeDuringPromotion : DECIMAL(18,2)
+      StartsAt : DATETIME2(3)
+      EndsAt : DATETIME2(3)
+      IsActive : BIT
+      CreatedAt : DATETIME2(3)
+    }
+
+  entity PaymentQuotes {
+      * QuoteId : UNIQUEIDENTIFIER <<PK>>
+      --
+      CustomerUserId : BIGINT <<FK>>
+      ServiceId : BIGINT <<FK>>
+      PrincipalAmount : DECIMAL(18,2)
+      BaseFeeAmount : DECIMAL(18,2)
+      PromotionDiscountAmount : DECIMAL(18,2)
+      FeeAmount : DECIMAL(18,2)
+      TotalAmount : DECIMAL(18,2)
+      FeeRuleId : BIGINT NULL <<FK>>
+      PromotionId : BIGINT NULL <<FK>>
+      BillerInquiryRef : NVARCHAR(100) NULL
+      BillerBillAmount : DECIMAL(18,2) NULL
+      Status : NVARCHAR(10)
+      CreatedAt : DATETIME2(3)
+      ExpiresAt : DATETIME2(3)
+    }
+
+  entity IdempotencyKeys {
+      * IdempotencyKeyId : BIGINT <<PK>> <<AK1>>
+      --
+      CustomerUserId : BIGINT <<FK>> <<UK1>> <<AK1>>
+      OperationType : NVARCHAR(30) <<UK1>>
+      KeyValue : NVARCHAR(100) <<UK1>>
+      RequestFingerprint : BINARY(32)
+      ResultCode : NVARCHAR(40) NULL
+      CreatedAt : DATETIME2(3)
+    }
+
+  entity WalletLedgerEntries {
+      * LedgerEntryId : BIGINT <<PK>>
+      --
+      WalletId : BIGINT <<FK>>
+      EntryType : NVARCHAR(20) <<UKF1>>
+      AvailableDelta : DECIMAL(18,2)
+      HeldDelta : DECIMAL(18,2)
+      AvailableBalanceAfter : DECIMAL(18,2)
+      HeldBalanceAfter : DECIMAL(18,2)
+      PaymentId : BIGINT NULL <<FK>> <<UKF1>> <<UKF2>>
+      FundingId : BIGINT NULL <<FK>> <<UKF3>>
+      LedgerReference : NVARCHAR(100) <<UK>>
+      AuditLogId : BIGINT <<FK>>
+      HoldResolutionKey : BIGINT NULL <<computed>>
+      CreatedAt : DATETIME2(3)
+    }
+
+  entity Billers {
+      * BillerId : BIGINT <<PK>>
+      --
+      BillerCode : NVARCHAR(30) <<UK>>
+      Name : NVARCHAR(100)
+      ProtocolType : NVARCHAR(15)
+      ResponseMode : NVARCHAR(15)
+      AdapterKey : NVARCHAR(60)
+      RequestTimeoutSeconds : TINYINT
+      IsActive : BIT
+      CreatedAt : DATETIME2(3)
+      UpdatedAt : DATETIME2(3)
+    }
+}
+
+Users ||--o{ AccountBlocks : "is blocked (UserId)"
+Users |o--o{ AccountBlocks : "creates manual block (CreatedByUserId)"
+Users |o--o{ AccountBlocks : "removes block (RemovedByUserId)"
+Users ||--o{ AgentConsents : "grants (CustomerUserId)"
+Users ||--o{ AgentConsents : "receives (AgentUserId)"
+Users |o--o| Wallets : "owns"
+Wallets ||--o{ WalletLedgerEntries : "records movements"
+Payments |o--o{ WalletLedgerEntries : "causes"
+Users ||--o{ DailyExposures : "has daily exposure"
+Billers ||--o{ BillerServices : "offers"
+BillerServices ||--o{ FeeRules : "is priced by"
+Billers ||--o{ Promotions : "is promoted by"
+Users ||--o{ IdempotencyKeys : "submits"
+Users ||--o{ PaymentQuotes : "requests quote"
+BillerServices ||--o{ PaymentQuotes : "is quoted for"
+FeeRules |o--o{ PaymentQuotes : "fee source"
+Promotions |o--o{ PaymentQuotes : "promotion applied"
+IdempotencyKeys ||--o| Payments : "binds at most one"
+PaymentQuotes ||--o| Payments : "accepted into"
+Users ||--o{ Payments : "pays (CustomerUserId)"
+Users |o--o{ Payments : "acts as agent (AgentUserId)"
+AgentConsents |o--o| Payments : "authorises (composite FK)"
+Wallets ||--o{ Payments : "funds"
+BillerServices ||--o{ Payments : "is paid via"
+DailyExposures |o--o{ Payments : "reserves limit"
+FeeRules |o--o{ Payments : "fee snapshot"
+Promotions |o--o{ Payments : "promotion snapshot"
+Payments ||--o{ PaymentStatusHistory : "status changes"
+Users |o--o{ PaymentStatusHistory : "changed by"
+Payments ||--o{ BillerRequests : "biller calls"
+Billers ||--o{ BillerCallbackEvents : "sends"
+Payments |o--o{ BillerCallbackEvents : "correlates to"
+Payments ||--o| AgentCommissions : "earns"
+Users ||--o{ AgentCommissions : "receives (AgentUserId)"
+WalletLedgerEntries ||--o| AgentCommissions : "credit entry"
+Users ||--o{ PaymentAttempts : "submits attempts"
+IdempotencyKeys ||--o| PaymentAttempts : "records submission"
+PaymentQuotes |o--o{ PaymentAttempts : "referenced by"
+PaymentAttempts ||--o{ FraudCheckResults : "is checked by"
+LimitPolicies |o--o{ FraudCheckResults : "policy applied"
+AccountBlocks |o--o{ FraudCheckResults : "block hit or created"
+
+@enduml

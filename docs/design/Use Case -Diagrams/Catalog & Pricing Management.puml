@@ -1,0 +1,41 @@
+
+@startuml
+left to right direction
+skinparam shadowing false
+skinparam packageStyle rectangle
+
+skinparam usecase {
+  BackgroundColor<<Must>> #E8F5E9
+  BorderColor<<Must>> #2E7D32
+  BackgroundColor<<Should>> #FFF8E1
+  BorderColor<<Should>> #F9A825
+}
+
+title PayLink - Catalog & Pricing Management
+
+actor "Customer\n(ST-01)" as Customer
+actor "Admin\n(ST-03)" as Admin
+
+rectangle "PayLink Backend" {
+  package "Catalog & Pricing" {
+    usecase "Manage billers and services\nUS-06/FR-06" as US06 <<Must>>
+    usecase "View billers and required fields\nUS-07/FR-07" as US07 <<Must>>
+    usecase "Calculate fee and promotion\nUS-16/FR-16" as US16 <<Must>>
+    usecase "Edit fees and limits\nUS-24/FR-24" as US24 <<Should>>
+    usecase "Audit money movements\nand admin actions\nUS-25/FR-25" as US25 <<Must>>
+  }
+}
+
+Admin --> US06
+Admin --> US24
+Customer --> US07
+
+US06 ..> US25 : <<include>>
+US24 ..> US25 : <<include>>
+
+legend right
+  Green = Must
+  Yellow = Should
+endlegend
+
+@enduml

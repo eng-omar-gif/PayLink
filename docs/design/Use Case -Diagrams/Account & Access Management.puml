@@ -1,0 +1,52 @@
+
+@startuml
+left to right direction
+skinparam shadowing false
+skinparam packageStyle rectangle
+
+skinparam usecase {
+  BackgroundColor<<Must>> #E8F5E9
+  BorderColor<<Must>> #2E7D32
+  BackgroundColor<<Should>> #FFF8E1
+  BorderColor<<Should>> #F9A825
+}
+
+title PayLink - Account & Access Management
+
+actor "Customer\n(ST-01)" as Customer
+actor "Agent\n(ST-02)" as Agent
+actor "Admin\n(ST-03)" as Admin
+actor "Support Employee\n(ST-04)" as Support
+
+rectangle "PayLink Backend" {
+  package "Account & Access" {
+    usecase "Register with basic verification\nUS-01/FR-01" as US01 <<Must>>
+    usecase "Upgrade to verified\n(admin approval)\nUS-02/FR-02" as US02 <<Should>>
+    usecase "Log in / enforce role access\nUS-29/FR-29 [INFERRED]" as US29 <<Must>>
+  }
+}
+
+Customer --> US01
+Customer --> US02
+Customer --> US29
+
+Agent --> US29
+Admin --> US02
+Admin --> US29
+Support --> US29
+
+note right of US29
+  <b>Access (BR-23)</b>
+  Every protected use case requires
+  login and actor/account authority.
+  Support cannot override payment
+  states or balances.
+end note
+
+legend right
+  Green = Must
+  Yellow = Should
+  [INFERRED] = Added by team
+endlegend
+
+@enduml

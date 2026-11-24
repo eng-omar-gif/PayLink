@@ -1,0 +1,255 @@
+@startuml PayLink_04_Notifications_Reconciliation
+
+' PayLink ERD presentation theme
+skinparam linetype ortho
+skinparam shadowing false
+skinparam packageStyle rectangle
+skinparam defaultFontName "Segoe UI"
+skinparam defaultFontSize 12
+skinparam titleFontSize 22
+skinparam titleFontStyle bold
+skinparam ArrowColor #52677D
+skinparam ArrowFontColor #334155
+skinparam ArrowFontSize 10
+skinparam nodesep 42
+skinparam ranksep 54
+skinparam dpi 150
+skinparam entity {
+  BackgroundColor #FFFFFF
+  BorderColor #9AAABD
+  FontColor #172B4D
+  FontSize 11
+  AttributeFontColor #334155
+}
+skinparam package {
+  BackgroundColor #F3F6FA
+  BorderColor #C3CEDB
+  FontColor #17365D
+  FontSize 15
+  FontStyle bold
+}
+skinparam legend {
+  BackgroundColor #FFFFFF
+  BorderColor #C3CEDB
+  FontColor #334155
+  FontSize 11
+}
+
+title PayLink | Notifications, Audit and Reconciliation
+
+hide circle
+left to right direction
+
+legend right
+  * = Primary key (PK)
+  FK = Foreign key
+  UK = Unique constraint (single column)
+  UKn = Columns with the same tag form one composite unique constraint
+  UKF / UKFn = Filtered unique index (predicate listed in the design notes)
+  AKn = Alternate key referenced by a composite FK
+  CFKn = Columns of the same composite FK
+  computed = Persisted computed column
+  NULL = nullable column (all others are NOT NULL)
+  All money columns are DECIMAL(18,2)
+endlegend
+
+package "Focused view" {
+  entity Notifications {
+      * NotificationId : BIGINT <<PK>>
+      --
+      PaymentId : BIGINT <<FK>> <<UK1>>
+      RecipientUserId : BIGINT <<FK>>
+      Channel : NVARCHAR(5) <<UK1>>
+      EventType : NVARCHAR(20) <<UK1>>
+      Destination : NVARCHAR(256)
+      MessageBody : NVARCHAR(500)
+      Status : NVARCHAR(12)
+      AttemptCount : TINYINT
+      NextAttemptAt : DATETIME2(3) NULL
+      DeliveredAt : DATETIME2(3) NULL
+      CreatedAt : DATETIME2(3)
+    }
+
+  entity NotificationAttempts {
+      * NotificationAttemptId : BIGINT <<PK>>
+      --
+      NotificationId : BIGINT <<FK>> <<UK1>>
+      AttemptNo : TINYINT <<UK1>>
+      AttemptedAt : DATETIME2(3)
+      Result : NVARCHAR(10)
+      ProviderResponseCode : NVARCHAR(50) NULL
+      ErrorMessage : NVARCHAR(300) NULL
+    }
+
+  entity AuditLogs {
+      * AuditLogId : BIGINT <<PK>>
+      --
+      OccurredAt : DATETIME2(3)
+      ActorType : NVARCHAR(10)
+      ActorUserId : BIGINT NULL <<FK>>
+      Category : NVARCHAR(10)
+      Action : NVARCHAR(60)
+      EntityType : NVARCHAR(40)
+      EntityId : NVARCHAR(40)
+      PaymentId : BIGINT NULL <<FK>>
+      ReferenceNo : NVARCHAR(100)
+      Reason : NVARCHAR(500)
+      Amount : DECIMAL(18,2) NULL
+      ChangeDetails : NVARCHAR(MAX) NULL
+      CorrelationId : UNIQUEIDENTIFIER NULL
+    }
+
+  entity SettlementFiles {
+      * SettlementFileId : BIGINT <<PK>> <<AK1>>
+      --
+      BillerId : BIGINT <<FK>> <<UK1>> <<UKF1>> <<AK1>>
+      FileName : NVARCHAR(200)
+      BusinessDate : DATE <<UKF1>> <<AK1>>
+      FileHash : BINARY(32) <<UK1>>
+      LineCount : INT
+      TotalAmount : DECIMAL(18,2)
+      IsComplete : BIT
+      IsFinal : BIT
+      ValidationStatus : NVARCHAR(10)
+      ValidationErrors : NVARCHAR(1000) NULL
+      UploadedByUserId : BIGINT NULL <<FK>>
+      ReceivedAt : DATETIME2(3)
+    }
+
+  entity ReconciliationRuns {
+      * RunId : BIGINT <<PK>>
+      --
+      BillerId : BIGINT <<FK>> <<UK1>> <<CFK1>>
+      BusinessDate : DATE <<UK1>> <<CFK1>>
+      RunNo : INT <<UK1>>
+      SettlementFileId : BIGINT NULL <<FK>> <<CFK1>>
+      Status : NVARCHAR(10)
+      MatchedCount : INT
+      DiscrepancyCount : INT
+      ResolvedCount : INT
+      StartedAt : DATETIME2(3)
+      CompletedAt : DATETIME2(3) NULL
+      TriggeredByUserId : BIGINT NULL <<FK>>
+    }
+
+  entity ReconciliationRecords {
+      * RecordId : BIGINT <<PK>>
+      --
+      RunId : BIGINT <<FK>> <<UK1>>
+      PaymentId : BIGINT NULL <<FK>>
+      PaymentReference : NVARCHAR(40) <<UK1>>
+      SettlementAmount : DECIMAL(18,2) NULL
+      SettlementStatus : NVARCHAR(20) NULL
+      SettlementBusinessDate : DATE NULL
+      PayLinkAmount : DECIMAL(18,2) NULL
+      PayLinkStatus : NVARCHAR(12) NULL
+      ResultType : NVARCHAR(25)
+      Resolution : NVARCHAR(20)
+      ReviewStatus : NVARCHAR(12)
+      ReviewedByUserId : BIGINT NULL <<FK>>
+      ReviewedAt : DATETIME2(3) NULL
+      Note : NVARCHAR(500) NULL
+    }
+
+  entity Payments {
+      * PaymentId : BIGINT <<PK>>
+      --
+      PaymentReference : NVARCHAR(40) <<UK>>
+      IdempotencyKeyId : BIGINT <<FK>> <<UK>> <<CFK1>>
+      QuoteId : UNIQUEIDENTIFIER <<FK>> <<UK>>
+      CustomerUserId : BIGINT <<FK>> <<CFK1>> <<CFK2>>
+      AgentUserId : BIGINT NULL <<FK>> <<CFK2>>
+      AgentConsentId : BIGINT NULL <<FK>> <<UKF>> <<CFK2>>
+      WalletId : BIGINT <<FK>>
+      ServiceId : BIGINT <<FK>>
+      DailyExposureId : BIGINT NULL <<FK>>
+      PromotionId : BIGINT NULL <<FK>>
+      FeeRuleId : BIGINT NULL <<FK>>
+      PrincipalAmount : DECIMAL(18,2)
+      BaseFeeAmount : DECIMAL(18,2)
+      PromotionDiscountAmount : DECIMAL(18,2)
+      FeeAmount : DECIMAL(18,2)
+      TotalAmount : DECIMAL(18,2)
+      Currency : CHAR(3)
+      CurrentStatus : NVARCHAR(12)
+      ReasonCode : NVARCHAR(50) NULL
+      ReasonMessage : NVARCHAR(300) NULL
+      BillerTransactionRef : NVARCHAR(100) NULL
+      BusinessDate : DATE
+      ExposureReleasedAt : DATETIME2(3) NULL
+      CreatedAt : DATETIME2(3)
+      SentToBillerAt : DATETIME2(3) NULL
+      UnknownSince : DATETIME2(3) NULL
+      CompletedAt : DATETIME2(3) NULL
+      UpdatedAt : DATETIME2(3)
+      RowVersion : ROWVERSION
+    }
+
+  entity Users {
+      * UserId : BIGINT <<PK>>
+      --
+      Role : NVARCHAR(20)
+      FullName : NVARCHAR(150)
+      PhoneNumber : NVARCHAR(20) <<UK>>
+      Email : NVARCHAR(256) NULL <<UKF>>
+      PasswordHash : NVARCHAR(256)
+      VerificationLevel : NVARCHAR(10) NULL
+      VerificationApprovedAt : DATETIME2(3) NULL
+      AccountStatus : NVARCHAR(15)
+      EmailNotificationsEnabled : BIT
+      PushDeviceToken : NVARCHAR(256) NULL
+      CreatedAt : DATETIME2(3)
+      UpdatedAt : DATETIME2(3)
+    }
+
+  entity Billers {
+      * BillerId : BIGINT <<PK>>
+      --
+      BillerCode : NVARCHAR(30) <<UK>>
+      Name : NVARCHAR(100)
+      ProtocolType : NVARCHAR(15)
+      ResponseMode : NVARCHAR(15)
+      AdapterKey : NVARCHAR(60)
+      RequestTimeoutSeconds : TINYINT
+      IsActive : BIT
+      CreatedAt : DATETIME2(3)
+      UpdatedAt : DATETIME2(3)
+    }
+
+  entity WalletLedgerEntries {
+      * LedgerEntryId : BIGINT <<PK>>
+      --
+      WalletId : BIGINT <<FK>>
+      EntryType : NVARCHAR(20) <<UKF1>>
+      AvailableDelta : DECIMAL(18,2)
+      HeldDelta : DECIMAL(18,2)
+      AvailableBalanceAfter : DECIMAL(18,2)
+      HeldBalanceAfter : DECIMAL(18,2)
+      PaymentId : BIGINT NULL <<FK>> <<UKF1>> <<UKF2>>
+      FundingId : BIGINT NULL <<FK>> <<UKF3>>
+      LedgerReference : NVARCHAR(100) <<UK>>
+      AuditLogId : BIGINT <<FK>>
+      HoldResolutionKey : BIGINT NULL <<computed>>
+      CreatedAt : DATETIME2(3)
+    }
+}
+
+Payments |o--o{ WalletLedgerEntries : "causes"
+AuditLogs ||--o{ WalletLedgerEntries : "evidences"
+Users ||--o{ Payments : "pays (CustomerUserId)"
+Users |o--o{ Payments : "acts as agent (AgentUserId)"
+Payments ||--o{ Notifications : "triggers"
+Users ||--o{ Notifications : "receives"
+Notifications ||--o{ NotificationAttempts : "delivery attempts"
+Users |o--o{ AuditLogs : "performs"
+Payments |o--o{ AuditLogs : "is audited by"
+Billers ||--o{ SettlementFiles : "supplies"
+Users |o--o{ SettlementFiles : "uploads"
+Billers ||--o{ ReconciliationRuns : "is reconciled"
+SettlementFiles |o--o{ ReconciliationRuns : "is used by (re-runs allowed)"
+Users |o--o{ ReconciliationRuns : "triggers"
+ReconciliationRuns ||--o{ ReconciliationRecords : "contains"
+Payments |o--o{ ReconciliationRecords : "is compared in"
+Users |o--o{ ReconciliationRecords : "reviews"
+
+@enduml

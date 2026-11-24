@@ -1,0 +1,61 @@
+
+@startuml
+left to right direction
+skinparam shadowing false
+skinparam packageStyle rectangle
+
+skinparam usecase {
+  BackgroundColor<<Could>> #E3F2FD
+  BorderColor<<Could>> #1565C0
+}
+
+title PayLink - Completed Payment Refund
+
+actor "Customer\n(ST-01)" as Customer
+actor "Support Employee\n(ST-04)" as Support
+actor "Biller (generalised)" as AnyBiller
+
+rectangle "PayLink Backend" {
+
+  package "Completed-Payment Refund" {
+    usecase "Request refund of completed payment\nUS-27/FR-27" as US27a <<Could>>
+
+    usecase "Approve or refuse refund\nUS-27/FR-27" as US27b <<Could>>
+
+    usecase "Confirm biller reversal and\npost separate refund adjustment\nUS-27/FR-27" as US27c <<Could>>
+
+    usecase "Audit money movements\nand admin actions\nUS-25/FR-25" as US25 <<Could>>
+  }
+}
+
+Customer --> US27a
+Support --> US27b
+AnyBiller --> US27c
+
+US27c ..> US27b : <<extend>>\n[refund approved]
+
+US27c ..> US25 : <<include>>
+
+note right of US27b
+  <b>Refund (D-01, D-25, BR-24)</b>
+  - Full refund only.
+  - Requires customer request.
+  - Requires support approval.
+  - Requires confirmed full biller reversal.
+  - No partial refunds.
+end note
+
+note right of US27c
+  <b>Refund adjustment</b>
+  - Original payment stays Completed.
+  - No Completed-to-Refunded transition.
+  - Refund is a separate ledger adjustment.
+  - It has its own reference.
+  - Refund must be audited.
+end note
+
+legend right
+  Blue = Could (Optional)
+endlegend
+
+@enduml
