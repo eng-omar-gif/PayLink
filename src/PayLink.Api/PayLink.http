@@ -1,0 +1,4 @@
+@PayLink_HostAddress = http://localhost:5223
+
+GET {{PayLink_HostAddress}}/health
+Accept: application/json
