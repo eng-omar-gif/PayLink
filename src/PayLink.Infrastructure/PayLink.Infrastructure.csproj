@@ -1,14 +1,13 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
+  <ItemGroup>
+    <ProjectReference Include="..\PayLink.Application\PayLink.Application.csproj" />
+  </ItemGroup>
+
   <PropertyGroup>
     <TargetFramework>net9.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
   </PropertyGroup>
-
-  <ItemGroup>
-    <ProjectReference Include="..\PayLink.Application\PayLink.Application.csproj" />
-    <ProjectReference Include="..\PayLink.Domain\PayLink.Domain.csproj" />
-  </ItemGroup>
 
 </Project>
