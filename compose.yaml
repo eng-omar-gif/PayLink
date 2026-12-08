@@ -12,33 +12,34 @@ services:
     environment:
       ASPNETCORE_URLS: http://+:8080
       ASPNETCORE_ENVIRONMENT: Development
-      ConnectionStrings__DefaultConnection: "Host=db;Port=5432;Database=paylink_db;Username=paylink_user;Password=paylink_dev_password"
+      ConnectionStrings__DefaultConnection: "Server=db,1433;Database=PayLink;User Id=sa;Password=PayLink_dev_SQL_2026!;Encrypt=False;TrustServerCertificate=True"
 
     depends_on:
       db:
         condition: service_healthy
 
   db:
-    image: postgres:16-alpine
+    image: mcr.microsoft.com/mssql/server:2022-latest
 
     container_name: paylink-db
 
     environment:
-      POSTGRES_DB: paylink_db
-      POSTGRES_USER: paylink_user
-      POSTGRES_PASSWORD: paylink_dev_password
+      ACCEPT_EULA: "Y"
+      MSSQL_PID: Developer
+      MSSQL_SA_PASSWORD: "PayLink_dev_SQL_2026!"
 
     ports:
-      - "5432:5432"
+      - "1433:1433"
 
     volumes:
-      - postgres_data:/var/lib/postgresql/data
+      - sqlserver_data:/var/opt/mssql
 
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U paylink_user -d paylink_db"]
-      interval: 5s
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P \"$$MSSQL_SA_PASSWORD\" -Q \"SELECT 1\" || exit 1"]
+      interval: 10s
       timeout: 5s
-      retries: 5
+      retries: 10
+      start_period: 30s
 
 volumes:
-  postgres_data:
+  sqlserver_data:

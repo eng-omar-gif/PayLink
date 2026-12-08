@@ -2,6 +2,15 @@
 
 This file records examples of how AI was used during the development of PayLink.
 
+## 7. Accounts, Wallet, Ledger, and Funding Implementation
+
+**Date:** 2026-12-08
+**Author:** Codex with team direction
+**Stage:** Phase 2 implementation
+**Prompt summary:** Inspect the Phase 2 task, official brief, requirements, diagrams, architecture notes, current solution and conventions before implementing the Accounts, Wallet, Ledger and Funding module; use SQL Server as directed, expose a stable `IWalletService` contract, add persistence, API endpoints and tests, and report actual verification results.
+**Result:** Added customer and wallet domain models, ledger-derived balances, idempotent funding and payment holds, account/wallet services, EF Core SQL Server persistence and migration, API endpoints, and xUnit tests. The implementation review identified that authentication/authorization and consent administration are not present in the existing solution and must be integrated before exposing the routes outside trusted development.
+**Verdict:** Fixed during review: wallet class names needed aliases because `PayLink.Application.Wallet` shares the domain type name; SQL Server was selected after team direction; test assertions were updated to the xUnit filtering overload. Package restore and test execution could not be verified in this environment, so no passing test result is claimed.
+
 ## 1. Understanding the Project
 
 **Prompt:**
