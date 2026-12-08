@@ -7,7 +7,7 @@ It allows customers to pay electricity, water, mobile, and internet bills using 
 ## Technology Stack
 
 - **Backend:** ASP.NET Core (.NET 9)
-- **Database:** PostgreSQL
+- **Database:** SQL Server with Entity Framework Core
 - **Testing:** xUnit
 - **Containerization:** Docker and Docker Compose
 - **CI:** GitHub Actions
@@ -55,9 +55,13 @@ The services will be available at:
 | Service    | Address               |
 | ---------- | --------------------- |
 | API        | http://localhost:8080 |
-| PostgreSQL | localhost:5432        |
+| SQL Server | localhost:1433        |
 
 The database is configured automatically by Docker Compose.
+
+The API now includes customer registration and account lookup, verification approval, wallet balance and transaction-history reads, simulated card funding, consent-checked agent cash funding, and payment hold/capture/release operations through the `IWalletService` application contract. Hold/capture/release are wallet operations for the Payment Processing module; this repository does not yet implement payment orchestration.
+
+Account and wallet routes still need to be bound to the project's authentication and role authorization module before use beyond a trusted local development environment. Agent cash funding requires an active customer consent record.
 
 ## Stopping the Project
 
@@ -94,4 +98,4 @@ The workflow performs:
 
 ## Project Status
 
-The project is being developed in phases. The current setup provides the API and PostgreSQL development environment, along with the initial CI pipeline. Additional payment features and integrations are part of the ongoing development.
+The project is being developed in phases. The account and wallet foundation is implemented; payment processing, biller integrations, the remaining modules, and full authentication/authorization are still in progress.

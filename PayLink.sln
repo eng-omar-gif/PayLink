@@ -19,7 +19,7 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "PayLink.UnitTests", "tests\
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "PayLink.IntegrationTests", "tests\PayLink.IntegrationTests\PayLink.IntegrationTests.csproj", "{706F9450-12F7-45B8-B64B-8D51526FE8CF}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "PayLink.ArchitectureTests", "tests\PayLink.ArchitectureTests\PayLink.ArchitectureTests.csproj", "{394A3696-FFFD-45C9-8681-5DD996A2DC02}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "PayLink.UnitTests", "test\PayLink.UnitTests\PayLink.UnitTests.csproj", "{21A25853-DF3D-4C3B-95D5-A1DCC487BF28}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
