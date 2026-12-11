@@ -1,10 +1,11 @@
 using PayLink.Infrastructure;
-using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllers();
 builder.Services.AddOpenApi();
+builder.Services.AddPayLinkInfrastructure(builder.Configuration);
+builder.Services.AddAuthorization();
 
 var app = builder.Build();
 
