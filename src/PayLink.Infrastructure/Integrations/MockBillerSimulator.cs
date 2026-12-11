@@ -79,11 +79,11 @@ public sealed class MockBillerSimulator : HttpMessageHandler
         var body = scenario.MalformedResponse ? "{bad" : isInquiry
             ? $"{{\"status\":\"success\",\"bill_amount\":{scenario.BillAmount.ToString(System.Globalization.CultureInfo.InvariantCulture)},\"inquiry_reference\":\"mock-electro-inquiry\"}}"
             : scenario.Outcome switch
-        {
-            "success" => "{\"status\":\"paid\",\"transaction_reference\":\"mock-electro-tx\"}",
-            "failed" => "{\"status\":\"failed\",\"code\":\"BILL_REFUSED\"}",
-            _ => "{\"status\":\"pending\"}"
-        };
+            {
+                "success" => "{\"status\":\"paid\",\"transaction_reference\":\"mock-electro-tx\"}",
+                "failed" => "{\"status\":\"failed\",\"code\":\"BILL_REFUSED\"}",
+                _ => "{\"status\":\"pending\"}"
+            };
         return JsonResponse(body);
     }
 
