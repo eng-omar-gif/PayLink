@@ -2,9 +2,12 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using PayLink.Application.Accounts;
+using PayLink.Application.Catalog;
+using PayLink.Application.Integrations;
 using PayLink.Application.Persistence;
 using PayLink.Application.Wallet;
 using PayLink.Infrastructure.Persistence;
+using PayLink.Infrastructure.Integrations;
 
 namespace PayLink.Infrastructure;
 
@@ -24,9 +27,69 @@ public static class DependencyInjection
         services.AddScoped<IWalletUnitOfWork>(sp => sp.GetRequiredService<WalletRepository>());
         services.AddScoped<IAccountService, AccountService>();
         services.AddScoped<IWalletService, WalletService>();
+        services.AddScoped<IBillerCatalogRepository, BillerCatalogRepository>();
+        services.AddScoped<IBillerCatalogService, BillerCatalogService>();
+        services.AddScoped<IBillerCallbackInboxRepository, BillerCallbackInboxRepository>();
+        services.AddScoped<ITopUpNetCallbackService, TopUpNetCallbackService>();
         services.AddSingleton<IDailyPaymentLimitPolicy, ConfigurationDailyPaymentLimitPolicy>();
         services.AddSingleton(TimeProvider.System);
+        services.AddBillerIntegrations(configuration);
         return services;
+    }
+
+    private static IServiceCollection AddBillerIntegrations(this IServiceCollection services, IConfiguration configuration)
+    {
+        var electro = configuration.GetSection("BillerIntegrations:ElectroCo");
+        services.AddSingleton(new ElectroCoOptions(
+            electro["PaymentEndpoint"] ?? string.Empty,
+            TimeSpan.FromSeconds(electro.GetValue("TimeoutSeconds", 10)),
+            electro["SigningSecret"] ?? string.Empty,
+            electro["MeterFieldName"] ?? "meter_id",
+            electro["AmountFieldName"] ?? "amount_in_piasters",
+            electro["ReferenceFieldName"] ?? "payment_reference",
+            electro["SignatureFieldName"] ?? "signature")
+        {
+            InquiryEndpoint = electro["InquiryEndpoint"],
+            StatusEndpoint = electro["StatusEndpoint"],
+            SignatureHeaderName = electro["SignatureHeaderName"] ?? "X-ElectroCo-Signature"
+        });
+        var aqua = configuration.GetSection("BillerIntegrations:AquaCo");
+        services.AddSingleton(new AquaCoOptions(aqua["PaymentEndpoint"] ?? string.Empty, TimeSpan.FromSeconds(aqua.GetValue("TimeoutSeconds", 10)))
+        {
+            InquiryEndpoint = aqua["InquiryEndpoint"],
+            StatusEndpoint = aqua["StatusEndpoint"]
+        });
+        var topUp = configuration.GetSection("BillerIntegrations:TopUpNet");
+        services.AddSingleton(new TopUpNetOptions(topUp["PaymentEndpoint"] ?? string.Empty, topUp["CallbackUrl"] ?? string.Empty,
+            TimeSpan.FromSeconds(topUp.GetValue("TimeoutSeconds", 10))) { StatusEndpoint = topUp["StatusEndpoint"] });
+
+        var useMockSimulator = configuration.GetValue("BillerIntegrations:UseMockSimulator", false);
+        if (useMockSimulator) services.AddSingleton<MockBillerSimulator>();
+        RegisterBillerAdapters(services, typeof(ElectroCoAdapter).Assembly, useMockSimulator);
+        services.AddScoped<IBillerAdapterRegistry, BillerAdapterRegistry>();
+        return services;
+    }
+
+    private static void RegisterBillerAdapters(IServiceCollection services, System.Reflection.Assembly assembly, bool useMockSimulator)
+    {
+        var adapterTypes = assembly.GetTypes()
+            .Where(type => type is { IsAbstract: false, IsInterface: false } && typeof(IBillerAdapter).IsAssignableFrom(type))
+            .ToArray();
+        foreach (var adapterType in adapterTypes)
+        {
+            var httpClient = services.AddHttpClient(adapterType.Name, client => client.Timeout = Timeout.InfiniteTimeSpan);
+            if (useMockSimulator)
+                httpClient.ConfigurePrimaryHttpMessageHandler(provider => provider.GetRequiredService<MockBillerSimulator>())
+                    .SetHandlerLifetime(Timeout.InfiniteTimeSpan);
+            services.AddTransient(adapterType, provider =>
+            {
+                var client = provider.GetRequiredService<IHttpClientFactory>().CreateClient(adapterType.Name);
+                return ActivatorUtilities.CreateInstance(provider, adapterType, client);
+            });
+            services.AddTransient(typeof(IBillerAdapter), provider => (IBillerAdapter)provider.GetRequiredService(adapterType));
+            if (typeof(IBillerInquiryAdapter).IsAssignableFrom(adapterType))
+                services.AddTransient(typeof(IBillerInquiryAdapter), provider => (IBillerInquiryAdapter)provider.GetRequiredService(adapterType));
+        }
     }
 }
 
