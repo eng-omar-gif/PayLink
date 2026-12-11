@@ -61,7 +61,8 @@ public static class DependencyInjection
         });
         var topUp = configuration.GetSection("BillerIntegrations:TopUpNet");
         services.AddSingleton(new TopUpNetOptions(topUp["PaymentEndpoint"] ?? string.Empty, topUp["CallbackUrl"] ?? string.Empty,
-            TimeSpan.FromSeconds(topUp.GetValue("TimeoutSeconds", 10))) { StatusEndpoint = topUp["StatusEndpoint"] });
+            TimeSpan.FromSeconds(topUp.GetValue("TimeoutSeconds", 10)))
+        { StatusEndpoint = topUp["StatusEndpoint"] });
 
         var useMockSimulator = configuration.GetValue("BillerIntegrations:UseMockSimulator", false);
         if (useMockSimulator) services.AddSingleton<MockBillerSimulator>();
