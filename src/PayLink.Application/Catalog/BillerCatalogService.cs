@@ -31,7 +31,7 @@ public sealed class BillerCatalogService(
         var service = biller.Services.SingleOrDefault(x => x.Code.Equals(serviceCode, StringComparison.OrdinalIgnoreCase));
         if (service is null) return OperationResult<BillerServiceDto>.Failure("service_not_found", "Service was not found.");
         if (!service.IsActive) return OperationResult<BillerServiceDto>.Failure("service_disabled", "This service is disabled for new inquiries and payments.");
-        return OperationResult<BillerServiceDto>.Success(Map(biller.Code, service));
+        return OperationResult<BillerServiceDto>.Success(Map(biller, service));
     }
 
     /// <inheritdoc />
@@ -100,9 +100,9 @@ public sealed class BillerCatalogService(
             var fields = (request.RequiredFields ?? []).Select(ToDomainField).ToArray();
             var service = new BillerService(Guid.NewGuid(), request.Code, request.Name, request.Category, request.AmountMode, request.MinimumAmount, request.MaximumAmount, fields);
             biller.AddService(service);
-            await RecordAuditAsync(actorId, "BillerServiceAdded", $"{biller.Code}/{service.Code}", reason, JsonSerializer.Serialize(Map(biller.Code, service)), cancellationToken);
+            await RecordAuditAsync(actorId, "BillerServiceAdded", $"{biller.Code}/{service.Code}", reason, JsonSerializer.Serialize(Map(biller, service)), cancellationToken);
             await repository.SaveChangesAsync(cancellationToken);
-            return OperationResult<BillerServiceDto>.Success(Map(biller.Code, service));
+            return OperationResult<BillerServiceDto>.Success(Map(biller, service));
         }
         catch (ArgumentException exception) { return OperationResult<BillerServiceDto>.Failure("invalid_service", exception.Message); }
     }
@@ -114,16 +114,16 @@ public sealed class BillerCatalogService(
         var biller = await repository.GetByCodeAsync(billerCode, cancellationToken);
         var service = biller?.Services.SingleOrDefault(x => x.Code.Equals(serviceCode, StringComparison.OrdinalIgnoreCase));
         if (service is null) return OperationResult<BillerServiceDto>.Failure("service_not_found", "Service was not found.");
-        var before = Map(biller!.Code, service);
+        var before = Map(biller!, service);
         try
         {
             service.Update(request.Name, request.Category, request.AmountMode, request.MinimumAmount, request.MaximumAmount);
             if (request.RequiredFields is not null) service.ReplaceRequiredFields(request.RequiredFields.Select(ToDomainField));
         }
         catch (ArgumentException exception) { return OperationResult<BillerServiceDto>.Failure("invalid_service", exception.Message); }
-        await RecordAuditAsync(actorId, "BillerServiceUpdated", $"{biller.Code}/{service.Code}", reason, JsonSerializer.Serialize(new { Before = before, After = Map(biller.Code, service) }), cancellationToken);
+        await RecordAuditAsync(actorId, "BillerServiceUpdated", $"{biller!.Code}/{service.Code}", reason, JsonSerializer.Serialize(new { Before = before, After = Map(biller, service) }), cancellationToken);
         await repository.SaveChangesAsync(cancellationToken);
-        return OperationResult<BillerServiceDto>.Success(Map(biller.Code, service));
+        return OperationResult<BillerServiceDto>.Success(Map(biller, service));
     }
 
     /// <inheritdoc />
@@ -136,7 +136,7 @@ public sealed class BillerCatalogService(
         service.Disable();
         await RecordAuditAsync(actorId, "BillerServiceDisabled", $"{biller!.Code}/{service.Code}", reason, "IsActive: true -> false", cancellationToken);
         await repository.SaveChangesAsync(cancellationToken);
-        return OperationResult<BillerServiceDto>.Success(Map(biller.Code, service));
+        return OperationResult<BillerServiceDto>.Success(Map(biller, service));
     }
 
     private bool CanAudit(Guid actorId, string reason, out (string Code, string Message)? failure)
@@ -158,11 +158,12 @@ public sealed class BillerCatalogService(
     }
 
     private static BillerCatalogDto Map(Biller biller, IEnumerable<BillerService> services)
-        => new(biller.Id, biller.Code, biller.Name, services.Select(x => Map(biller.Code, x)).ToArray());
+        => new(biller.Id, biller.Code, biller.Name, services.Select(x => Map(biller, x)).ToArray());
 
-    private static BillerServiceDto Map(string billerCode, BillerService service)
-        => new(service.Id, billerCode, service.Code, service.Name, service.Category, service.AmountMode, service.MinimumAmount, service.MaximumAmount, service.IsActive,
-            service.RequiredFields.OrderBy(x => x.SortOrder).Select(field => new BillerServiceFieldDto(field.Key, field.DisplayName, field.DataType, field.IsRequired, field.ValidationPattern, field.SortOrder)).ToArray());
+    private static BillerServiceDto Map(Biller biller, BillerService service)
+        => new(service.Id, biller.Code, service.Code, service.Name, service.Category, service.AmountMode, service.MinimumAmount, service.MaximumAmount, service.IsActive,
+            service.RequiredFields.OrderBy(x => x.SortOrder).Select(field => new BillerServiceFieldDto(field.Key, field.DisplayName, field.DataType, field.IsRequired, field.ValidationPattern, field.SortOrder)).ToArray(),
+            biller.Id, biller.AdapterKey);
 
     private static BillerServiceField ToDomainField(BillerServiceFieldDto field)
         => new(Guid.NewGuid(), field.Key, field.DisplayName, field.DataType, field.IsRequired, field.ValidationPattern, field.SortOrder);

@@ -59,7 +59,9 @@ The services will be available at:
 
 The database is configured automatically by Docker Compose.
 
-The API now includes customer registration and account lookup, verification approval, wallet balance and transaction-history reads, simulated card funding, consent-checked agent cash funding, and payment hold/capture/release operations through the `IWalletService` application contract. Hold/capture/release are wallet operations for the Payment Processing module; this repository does not yet implement payment orchestration.
+The application now includes a Payment Processing foundation: bill inquiries and immutable fee quotes, a persisted payment lifecycle and idempotency records, configured fee and commission calculations, principal-based limit and velocity checks, wallet holds, and standardized biller calls. The payment API endpoints, administrator editing of fee rules, scheduled status re-queries, audit/event publishing, agent commission wallet credits, and manual support blocks still require their owning integration contracts.
+
+The API also includes customer registration and account lookup, verification approval, wallet balance and transaction-history reads, simulated card funding, consent-checked agent cash funding, and payment hold/capture/release operations through the `IWalletService` application contract.
 
 Account and wallet routes still need to be bound to the project's authentication and role authorization module before use beyond a trusted local development environment. Agent cash funding requires an active customer consent record.
 

@@ -4,10 +4,14 @@ using Microsoft.Extensions.DependencyInjection;
 using PayLink.Application.Accounts;
 using PayLink.Application.Catalog;
 using PayLink.Application.Integrations;
+using PayLink.Application.Fees;
+using PayLink.Application.Payments;
 using PayLink.Application.Persistence;
 using PayLink.Application.Wallet;
 using PayLink.Infrastructure.Persistence;
 using PayLink.Infrastructure.Integrations;
+using PayLink.Infrastructure.Configuration;
+using PayLink.Domain.Fees;
 
 namespace PayLink.Infrastructure;
 
@@ -31,6 +35,21 @@ public static class DependencyInjection
         services.AddScoped<IBillerCatalogService, BillerCatalogService>();
         services.AddScoped<IBillerCallbackInboxRepository, BillerCallbackInboxRepository>();
         services.AddScoped<ITopUpNetCallbackService, TopUpNetCallbackService>();
+        services.AddSingleton<IFeeRuleProvider, ConfigurationFeeRuleProvider>();
+        services.AddSingleton(new CommissionRule(configuration.GetValue("BusinessRules:CommissionRate", 0.40m)));
+        services.AddScoped<IFeeService, FeeService>();
+        services.AddScoped<IPaymentRepository, PaymentRepository>();
+        services.AddScoped<PaymentService>();
+        services.AddScoped<IPaymentService>(sp => sp.GetRequiredService<PaymentService>());
+        services.AddScoped<ITopUpNetPaymentOutcomeHandler>(sp => sp.GetRequiredService<PaymentService>());
+        var risk = configuration.GetSection("BusinessRules");
+        services.AddSingleton(new FraudRuleSettings(
+            risk.GetValue("MinimumPayment", 5m), risk.GetValue("MaximumPayment", 10000m),
+            risk.GetValue("Velocity:MaximumAttempts", 5), risk.GetValue("Velocity:WindowSeconds", 60),
+            risk.GetValue("Velocity:BlockMinutes", 10), risk.GetValue("DailyPaymentLimits:Basic", 5000m),
+            risk.GetValue("DailyPaymentLimits:Verified", 30000m)));
+        services.AddScoped<IFraudCheckService, FraudCheckService>();
+        services.AddSingleton(new PaymentProcessingSettings(TimeSpan.FromSeconds(configuration.GetValue("BusinessRules:BillerTimeoutSeconds", 10))));
         services.AddSingleton<IDailyPaymentLimitPolicy, ConfigurationDailyPaymentLimitPolicy>();
         services.AddSingleton(TimeProvider.System);
         services.AddBillerIntegrations(configuration);
