@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using PayLink.Domain.Accounts;
 using PayLink.Domain.Catalog;
+using PayLink.Domain.Payments;
 using PayLink.Domain.Wallet;
 using PayLink.Infrastructure.Integrations;
 
@@ -17,6 +18,11 @@ public sealed class PayLinkDbContext(DbContextOptions<PayLinkDbContext> options)
     public DbSet<BillerService> BillerServices => Set<BillerService>();
     public DbSet<BillerServiceField> BillerServiceFields => Set<BillerServiceField>();
     public DbSet<BillerCallbackInboxRecord> BillerCallbackInbox => Set<BillerCallbackInboxRecord>();
+    public DbSet<Payment> Payments => Set<Payment>();
+    public DbSet<PaymentQuote> PaymentQuotes => Set<PaymentQuote>();
+    public DbSet<PaymentStateChange> PaymentStatusHistory => Set<PaymentStateChange>();
+    public DbSet<IdempotencyRecord> IdempotencyRecords => Set<IdempotencyRecord>();
+    public DbSet<PaymentVelocityBlock> PaymentVelocityBlocks => Set<PaymentVelocityBlock>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -107,6 +113,59 @@ public sealed class PayLinkDbContext(DbContextOptions<PayLinkDbContext> options)
             e.Property(x => x.DeduplicationKey).HasColumnType("binary(32)").IsRequired();
             e.HasIndex(x => x.DeduplicationKey).IsUnique();
             e.Property(x => x.ProcessingDisposition).HasMaxLength(30).IsRequired();
+        });
+        modelBuilder.Entity<PaymentQuote>(e =>
+        {
+            e.ToTable("PaymentQuotes"); e.HasKey(x => x.Id);
+            e.Property(x => x.ServiceCode).HasMaxLength(40).IsRequired();
+            e.Property(x => x.BillerCode).HasMaxLength(30).IsRequired();
+            e.Property(x => x.AdapterKey).HasMaxLength(60).IsRequired();
+            e.Property(x => x.CustomerInputsJson).HasMaxLength(4000).IsRequired();
+            e.Property(x => x.BillerInquiryReference).HasMaxLength(100);
+            e.Property(x => x.Status).HasConversion<string>().HasMaxLength(20);
+            e.Property(x => x.PrincipalAmount).HasPrecision(18, 2); e.Property(x => x.BaseFeeAmount).HasPrecision(18, 2);
+            e.Property(x => x.PromotionDiscountAmount).HasPrecision(18, 2); e.Property(x => x.FeeAmount).HasPrecision(18, 2);
+            e.Property(x => x.TotalAmount).HasPrecision(18, 2);
+            e.HasIndex(x => new { x.CustomerId, x.CreatedAt });
+        });
+        modelBuilder.Entity<Payment>(e =>
+        {
+            e.ToTable("Payments"); e.HasKey(x => x.Id);
+            e.Property(x => x.Reference).HasMaxLength(100).IsRequired(); e.HasIndex(x => x.Reference).IsUnique();
+            e.Property(x => x.Currency).HasMaxLength(3).IsFixedLength(); e.Property(x => x.Status).HasConversion<string>().HasMaxLength(20);
+            e.Property(x => x.IdempotencyKey).HasMaxLength(100); e.Property(x => x.WalletHoldReference).HasMaxLength(100);
+            e.Property(x => x.BillerTransactionReference).HasMaxLength(100); e.Property(x => x.FailureReason).HasMaxLength(300);
+            e.Property(x => x.PrincipalAmount).HasPrecision(18, 2); e.Property(x => x.FeeAmount).HasPrecision(18, 2); e.Property(x => x.TotalAmount).HasPrecision(18, 2);
+            e.Property<byte[]>("RowVersion").IsRowVersion();
+            e.HasIndex(x => new { x.CustomerId, x.Status, x.CreatedAt });
+            e.HasIndex(x => new { x.CustomerId, x.CreatedAt });
+            e.HasIndex(x => new { x.BillerId, x.BillerTransactionReference });
+            e.HasOne<PaymentQuote>().WithMany().HasForeignKey(x => x.QuoteId).OnDelete(DeleteBehavior.Restrict);
+            e.HasMany(x => x.History).WithOne().HasForeignKey(x => x.PaymentId).OnDelete(DeleteBehavior.Restrict);
+            e.Navigation(x => x.History).UsePropertyAccessMode(PropertyAccessMode.Field);
+        });
+        modelBuilder.Entity<PaymentStateChange>(e =>
+        {
+            e.ToTable("PaymentStatusHistory"); e.HasKey(x => x.Id);
+            e.Property(x => x.From).HasConversion<string>().HasMaxLength(20);
+            e.Property(x => x.To).HasConversion<string>().HasMaxLength(20);
+            e.Property(x => x.Reason).HasMaxLength(300);
+            e.HasIndex(x => new { x.PaymentId, x.ChangedAt });
+        });
+        modelBuilder.Entity<IdempotencyRecord>(e =>
+        {
+            e.ToTable("IdempotencyRecords"); e.HasKey(x => x.Id);
+            e.Property(x => x.OperationType).HasMaxLength(30).IsRequired(); e.Property(x => x.Key).HasMaxLength(100).IsRequired();
+            e.Property(x => x.RequestFingerprint).HasMaxLength(128).IsRequired(); e.Property(x => x.OriginalResult).HasMaxLength(4000);
+            e.Property(x => x.Status).HasConversion<string>().HasMaxLength(20);
+            e.HasIndex(x => new { x.CustomerId, x.OperationType, x.Key }).IsUnique();
+            e.HasIndex(x => x.PaymentId).IsUnique();
+        });
+        modelBuilder.Entity<PaymentVelocityBlock>(e =>
+        {
+            e.ToTable("PaymentVelocityBlocks"); e.HasKey(x => x.Id);
+            e.HasIndex(x => new { x.CustomerId, x.ExpiresAt });
+            e.HasOne<Customer>().WithMany().HasForeignKey(x => x.CustomerId).OnDelete(DeleteBehavior.Restrict);
         });
     }
 }

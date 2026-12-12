@@ -102,7 +102,7 @@ public interface IBillerCatalogAuditSink
 /// <summary>Customer-visible biller with its active services.</summary>
 public sealed record BillerCatalogDto(Guid Id, string Code, string Name, IReadOnlyList<BillerServiceDto> Services);
 /// <summary>Catalog service details including required field definitions and amount range.</summary>
-public sealed record BillerServiceDto(Guid Id, string BillerCode, string Code, string Name, string Category, string AmountMode, decimal MinimumAmount, decimal MaximumAmount, bool IsActive, IReadOnlyList<BillerServiceFieldDto> RequiredFields);
+public sealed record BillerServiceDto(Guid Id, string BillerCode, string Code, string Name, string Category, string AmountMode, decimal MinimumAmount, decimal MaximumAmount, bool IsActive, IReadOnlyList<BillerServiceFieldDto> RequiredFields, Guid BillerId = default, string AdapterKey = "");
 /// <summary>Customer input field metadata.</summary>
 public sealed record BillerServiceFieldDto(string Key, string DisplayName, string DataType, bool IsRequired, string? ValidationPattern, int SortOrder);
 /// <summary>New biller configuration.</summary>
