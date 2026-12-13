@@ -1,0 +1,146 @@
+name: PayLink CI/CD
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+  packages: write
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+  REGISTRY: ghcr.io
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up .NET 9
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 9.0.x
+
+      - name: Restore dependencies
+        run: dotnet restore PayLink.sln
+
+      - name: Check code formatting
+        run: dotnet format PayLink.sln whitespace --verify-no-changes --no-restore
+
+      - name: Build solution
+        run: dotnet build PayLink.sln --configuration Release --no-restore
+
+      - name: Run all tests with coverage
+        run: >
+          dotnet test PayLink.sln --configuration Release --no-build --no-restore
+          --collect:"XPlat Code Coverage" --results-directory ./coverage
+
+      - name: Coverage report
+        if: always()
+        run: |
+          dotnet tool install --global dotnet-reportgenerator-globaltool
+          export PATH="$PATH:$HOME/.dotnet/tools"
+          reportgenerator -reports:"coverage/**/coverage.cobertura.xml" -targetdir:coverage/report -reporttypes:"MarkdownSummaryGithub;TextSummary"
+          cat coverage/report/SummaryGithub.md >> "$GITHUB_STEP_SUMMARY"
+          cat coverage/report/Summary.txt
+
+      - name: Upload coverage report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-report
+          path: coverage/report
+
+  docker-build:
+    name: docker-build
+    needs: build-and-test
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Image name in lower case
+        run: echo "IMAGE=${REGISTRY}/${GITHUB_REPOSITORY,,}-api" >> "$GITHUB_ENV"
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GitHub Container Registry
+        if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build image (and push on main)
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: Dockerfile
+          push: ${{ github.ref == 'refs/heads/main' && github.event_name == 'push' }}
+          tags: |
+            ${{ env.IMAGE }}:${{ github.sha }}
+            ${{ env.IMAGE }}:latest
+
+  deploy:
+    needs: docker-build
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    runs-on: ubuntu-latest
+    environment: production
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Check that the deployment is configured
+        id: config
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+        run: |
+          if [ -z "$DEPLOY_HOST" ]; then
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::DEPLOY_HOST is not set, so the deploy step is skipped. See docs/deployment/rollback.md."
+          else
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Copy the deployment files to the server
+        if: steps.config.outputs.configured == 'true'
+        env:
+          SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+        run: |
+          install -m 600 /dev/null key
+          echo "$SSH_KEY" > key
+          ssh-keyscan -H "$DEPLOY_HOST" >> known_hosts
+          SSH="ssh -i key -o UserKnownHostsFile=known_hosts"
+          $SSH "$DEPLOY_USER@$DEPLOY_HOST" "mkdir -p ~/paylink"
+          scp -i key -o UserKnownHostsFile=known_hosts deploy/compose.deploy.yaml deploy/deploy.sh deploy/rollback.sh "$DEPLOY_USER@$DEPLOY_HOST:~/paylink/"
+          scp -i key -o UserKnownHostsFile=known_hosts -r settlement-files "$DEPLOY_USER@$DEPLOY_HOST:~/paylink/"
+
+      - name: Deploy and check health
+        if: steps.config.outputs.configured == 'true'
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          SSH="ssh -i key -o UserKnownHostsFile=known_hosts $DEPLOY_USER@$DEPLOY_HOST"
+          PREFIX="${REGISTRY}/${GITHUB_REPOSITORY,,}"
+          echo "$GHCR_TOKEN" | $SSH "docker login ghcr.io -u ${{ github.actor }} --password-stdin"
+          $SSH "cd ~/paylink && touch .env && (grep -q '^IMAGE_PREFIX=' .env && sed -i 's#^IMAGE_PREFIX=.*#IMAGE_PREFIX=$PREFIX#' .env || echo 'IMAGE_PREFIX=$PREFIX' >> .env)"
+          $SSH "cd ~/paylink && ./deploy.sh ${{ github.sha }}"
+
+      - name: Final health check from outside
+        if: steps.config.outputs.configured == 'true'
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+        run: curl --fail --silent --show-error --retry 5 --retry-delay 5 "http://$DEPLOY_HOST:8080/health"

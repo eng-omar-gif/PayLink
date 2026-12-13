@@ -10,7 +10,7 @@ using PayLink.Application.Persistence;
 using PayLink.Application.Wallet;
 using PayLink.Domain.Accounts;
 using PayLink.Domain.Payments;
-
+using PayLink.Application.Notifications;
 namespace PayLink.Application.Payments;
 
 /// <summary>Coordinates inquiry, quote acceptance, wallet reservation and biller payment outcomes.</summary>
@@ -23,7 +23,8 @@ public sealed class PaymentService(
     IPaymentRepository payments,
     IWalletService wallets,
     PaymentProcessingSettings processingSettings,
-    TimeProvider timeProvider) : IPaymentService, ITopUpNetPaymentOutcomeHandler
+    TimeProvider timeProvider,
+    INotificationService notifications) : IPaymentService, ITopUpNetPaymentOutcomeHandler
 {
     private const string Operation = "BillPayment";
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);

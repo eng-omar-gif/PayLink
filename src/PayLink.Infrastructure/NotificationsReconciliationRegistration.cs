@@ -1,0 +1,58 @@
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using PayLink.Application.Integrations;
+using PayLink.Application.Notifications;
+using PayLink.Application.Payments;
+using PayLink.Application.Persistence;
+using PayLink.Application.Reconciliation;
+using PayLink.Domain.Notifications;
+using PayLink.Infrastructure.Notifications;
+using PayLink.Infrastructure.Persistence;
+using PayLink.Infrastructure.Reconciliation;
+
+namespace PayLink.Infrastructure;
+
+public static class NotificationsReconciliationRegistration
+{
+    /// <summary>
+    /// Registers Notifications and Reconciliation. Call it LAST in AddPayLinkInfrastructure: it wraps the payment service and the
+    /// callback outcome handler so their outcomes are published as events, which only works when the wrapped registrations already exist.
+    /// </summary>
+    public static IServiceCollection AddNotificationsAndReconciliation(this IServiceCollection services, IConfiguration configuration)
+    {
+        // Notifications
+        services.AddSingleton(new NotificationRetrySettings(
+            configuration.GetValue("Notifications:MaxAttempts", 3),
+            TimeSpan.FromMilliseconds(configuration.GetValue("Notifications:RetryDelayMilliseconds", 500))));
+        services.AddSingleton<NotificationRetryService>();
+        services.AddSingleton<MockNotificationSwitches>();
+        foreach (var channel in Enum.GetValues<NotificationChannel>())
+            services.AddSingleton<INotificationProvider>(sp => new MockNotificationProvider(channel,
+                sp.GetRequiredService<MockNotificationSwitches>(), sp.GetRequiredService<ILogger<MockNotificationProvider>>()));
+        services.AddScoped<INotificationRepository, NotificationRepository>();
+        services.AddScoped<INotificationService, NotificationService>();
+        services.AddSingleton<PaymentEventBus>();
+        services.AddSingleton<IPaymentEventPublisher>(sp => sp.GetRequiredService<PaymentEventBus>());
+        services.AddHostedService<NotificationDispatcher>();
+
+        // The payment module publishes events; PaymentService itself is not changed.
+        services.AddScoped<IPaymentService>(sp => new EventPublishingPaymentService(
+            sp.GetRequiredService<PaymentService>(), sp.GetRequiredService<IPaymentEventPublisher>(), sp.GetRequiredService<TimeProvider>()));
+        services.AddScoped<ITopUpNetPaymentOutcomeHandler>(sp => new EventPublishingOutcomeHandler(
+            sp.GetRequiredService<PaymentService>(), sp.GetRequiredService<IPaymentRepository>(),
+            sp.GetRequiredService<IPaymentEventPublisher>(), sp.GetRequiredService<TimeProvider>()));
+
+        // Reconciliation
+        services.AddSingleton(new SettlementFileSettings(configuration["Reconciliation:SettlementFolder"]
+            ?? Path.Combine(AppContext.BaseDirectory, "settlement-files")));
+        services.AddSingleton<ISettlementFileReader, SettlementFileReader>();
+        services.AddScoped<IReconciliationRepository, ReconciliationRepository>();
+        services.AddScoped<IReconciliationService, ReconciliationService>();
+        if (configuration.GetValue("Reconciliation:NightlyEnabled", true))
+            services.AddHostedService(sp => new NightlyReconciliationJob(sp.GetRequiredService<IServiceScopeFactory>(),
+                sp.GetRequiredService<TimeProvider>(), sp.GetRequiredService<ILogger<NightlyReconciliationJob>>(),
+                configuration.GetValue("Reconciliation:NightlyHourCairo", 2)));
+        return services;
+    }
+}

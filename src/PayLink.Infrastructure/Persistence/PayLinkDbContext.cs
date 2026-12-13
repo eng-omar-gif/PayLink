@@ -1,7 +1,9 @@
 using Microsoft.EntityFrameworkCore;
 using PayLink.Domain.Accounts;
 using PayLink.Domain.Catalog;
+using PayLink.Domain.Notifications;
 using PayLink.Domain.Payments;
+using PayLink.Domain.Reconciliation;
 using PayLink.Domain.Wallet;
 using PayLink.Infrastructure.Integrations;
 
@@ -23,6 +25,8 @@ public sealed class PayLinkDbContext(DbContextOptions<PayLinkDbContext> options)
     public DbSet<PaymentStateChange> PaymentStatusHistory => Set<PaymentStateChange>();
     public DbSet<IdempotencyRecord> IdempotencyRecords => Set<IdempotencyRecord>();
     public DbSet<PaymentVelocityBlock> PaymentVelocityBlocks => Set<PaymentVelocityBlock>();
+    public DbSet<NotificationMessage> NotificationMessages => Set<NotificationMessage>();
+    public DbSet<ReconciliationDifference> ReconciliationDifferences => Set<ReconciliationDifference>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -167,6 +171,7 @@ public sealed class PayLinkDbContext(DbContextOptions<PayLinkDbContext> options)
             e.HasIndex(x => new { x.CustomerId, x.ExpiresAt });
             e.HasOne<Customer>().WithMany().HasForeignKey(x => x.CustomerId).OnDelete(DeleteBehavior.Restrict);
         });
+        NotificationReconciliationModel.Configure(modelBuilder);
     }
 }
 

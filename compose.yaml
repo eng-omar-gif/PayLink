@@ -1,3 +1,5 @@
+#   api  http://localhost:8080   (payments, wallets, notifications, reconciliation)
+#   db   localhost:1433          SQL Server
 services:
   api:
     build:
@@ -13,6 +15,11 @@ services:
       ASPNETCORE_URLS: http://+:8080
       ASPNETCORE_ENVIRONMENT: Development
       ConnectionStrings__DefaultConnection: "Server=db,1433;Database=PayLink;User Id=sa;Password=PayLink_dev_SQL_2026!;Encrypt=False;TrustServerCertificate=True"
+      Reconciliation__SettlementFolder: /app/settlement-files
+      Staff__AllowAnonymousInDevelopment: "true"
+
+    volumes:
+      - ./settlement-files:/app/settlement-files:ro
 
     depends_on:
       db:
@@ -35,7 +42,11 @@ services:
       - sqlserver_data:/var/opt/mssql
 
     healthcheck:
-      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P \"$$MSSQL_SA_PASSWORD\" -Q \"SELECT 1\" || exit 1"]
+      test:
+        [
+          "CMD-SHELL",
+          '/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P "$$MSSQL_SA_PASSWORD" -Q "SELECT 1" || exit 1',
+        ]
       interval: 10s
       timeout: 5s
       retries: 10
