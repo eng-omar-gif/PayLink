@@ -76,23 +76,61 @@ public sealed class BillerCatalog : Migration
         migrationBuilder.CreateIndex("IX_BillerServiceFields_ServiceId", "BillerServiceFields", "ServiceId");
         migrationBuilder.CreateIndex("IX_BillerCallbackInbox_DeduplicationKey", "BillerCallbackInbox", "DeduplicationKey", unique: true);
 
-        migrationBuilder.InsertData("Billers", new[] { "Id", "Code", "Name", "ProtocolType", "ResponseMode", "AdapterKey", "RequestTimeoutSeconds", "IsActive" }, new object[,]
+       migrationBuilder.InsertData(
+        table: "Billers",
+        columns: new[]
+        {
+            "Id", "Code", "Name", "ProtocolType",
+            "ResponseMode", "AdapterKey", "RequestTimeoutSeconds", "IsActive"
+        },
+        values: new object[,]
         {
             { Guid.Parse("10000000-0000-0000-0000-000000000001"), "ELECTROCO", "ElectroCo", "REST/JSON", "Immediate", "ElectroCo", (byte)10, true },
             { Guid.Parse("10000000-0000-0000-0000-000000000002"), "AQUACO", "AquaCo", "SOAP/XML", "Immediate", "AquaCo", (byte)10, true },
             { Guid.Parse("10000000-0000-0000-0000-000000000003"), "TOPUPNET", "TopUpNet", "REST/JSON", "Callback", "TopUpNet", (byte)10, true }
+        },
+        columnTypes: new[]
+        {
+            "uniqueidentifier", "nvarchar(30)", "nvarchar(100)",
+            "nvarchar(15)", "nvarchar(15)", "nvarchar(60)", "tinyint", "bit"
         });
-        migrationBuilder.InsertData("BillerServices", new[] { "Id", "BillerId", "Code", "Name", "Category", "AmountMode", "MinimumAmount", "MaximumAmount", "IsActive" }, new object[,]
+      migrationBuilder.InsertData(
+        table: "BillerServices",
+        columns: new[]
+        {
+            "Id", "BillerId", "Code", "Name", "Category",
+            "AmountMode", "MinimumAmount", "MaximumAmount", "IsActive"
+        },
+        values: new object[,]
         {
             { Guid.Parse("20000000-0000-0000-0000-000000000001"), Guid.Parse("10000000-0000-0000-0000-000000000001"), "ELECTRICITY", "Electricity bill", "Utility", "BillAmount", 5m, 10000m, true },
             { Guid.Parse("20000000-0000-0000-0000-000000000002"), Guid.Parse("10000000-0000-0000-0000-000000000002"), "WATER", "Water bill", "Utility", "BillAmount", 5m, 10000m, true },
             { Guid.Parse("20000000-0000-0000-0000-000000000003"), Guid.Parse("10000000-0000-0000-0000-000000000003"), "MOBILE", "Mobile top-up", "Mobile", "CustomerAmount", 5m, 10000m, true }
+        },
+        columnTypes: new[]
+        {
+            "uniqueidentifier", "uniqueidentifier", "nvarchar(40)",
+            "nvarchar(100)", "nvarchar(15)", "nvarchar(15)",
+            "decimal(18,2)", "decimal(18,2)", "bit"
         });
-        migrationBuilder.InsertData("BillerServiceFields", new[] { "Id", "ServiceId", "Key", "DisplayName", "DataType", "IsRequired", "ValidationPattern", "SortOrder" }, new object[,]
+        migrationBuilder.InsertData(
+        table: "BillerServiceFields",
+        columns: new[]
+        {
+            "Id", "ServiceId", "Key", "DisplayName",
+            "DataType", "IsRequired", "ValidationPattern", "SortOrder"
+        },
+        values: new object[,]
         {
             { Guid.Parse("30000000-0000-0000-0000-000000000001"), Guid.Parse("20000000-0000-0000-0000-000000000001"), "meterNumber", "Meter number", "String", true, "^[0-9]{4,20}$", (byte)1 },
             { Guid.Parse("30000000-0000-0000-0000-000000000002"), Guid.Parse("20000000-0000-0000-0000-000000000002"), "accountNumber", "Water account number", "String", true, "^[A-Za-z0-9-]{4,40}$", (byte)1 },
             { Guid.Parse("30000000-0000-0000-0000-000000000003"), Guid.Parse("20000000-0000-0000-0000-000000000003"), "phoneNumber", "Mobile number", "Phone", true, "^(\\+?20|0)?1[0125][0-9]{8}$", (byte)1 }
+        },
+        columnTypes: new[]
+        {
+            "uniqueidentifier", "uniqueidentifier", "nvarchar(40)",
+            "nvarchar(100)", "nvarchar(15)", "bit",
+            "nvarchar(200)", "tinyint"
         });
     }
 

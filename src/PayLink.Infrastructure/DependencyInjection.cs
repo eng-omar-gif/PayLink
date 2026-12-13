@@ -53,6 +53,7 @@ public static class DependencyInjection
         services.AddSingleton<IDailyPaymentLimitPolicy, ConfigurationDailyPaymentLimitPolicy>();
         services.AddSingleton(TimeProvider.System);
         services.AddBillerIntegrations(configuration);
+        services.AddNotificationsAndReconciliation(configuration);
         return services;
     }
 
