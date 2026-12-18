@@ -8,8 +8,7 @@ namespace PayLink.Api.Controllers;
 /// <summary>Support and administrator routes to trigger reconciliation and read its report.</summary>
 [ApiController]
 [Route("api/reconciliation")]
-public sealed class ReconciliationController(IReconciliationService reconciliation, TimeProvider timeProvider,
-    IWebHostEnvironment environment, IConfiguration configuration) : StaffControllerBase(environment, configuration)
+public sealed class ReconciliationController(IReconciliationService reconciliation, TimeProvider timeProvider) : StaffControllerBase
 {
     /// <summary>Runs the daily reconciliation now for every active biller (default: yesterday, Cairo time). Files are read from the settlement folder.</summary>
     [HttpPost("run")]

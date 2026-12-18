@@ -18,6 +18,9 @@ public sealed class Customer
     public Guid Id { get; private set; }
     public string ContactIdentifier { get; private set; } = string.Empty;
     public string DisplayName { get; private set; } = string.Empty;
+    public string? PasswordHash { get; private set; }
+    public string? EmailAddress { get; private set; }
+    public string? PhoneNumber { get; private set; }
     public VerificationLevel VerificationLevel { get; private set; }
     public AccountStatus Status { get; private set; }
     public DateTimeOffset CreatedAt { get; private set; }
@@ -35,6 +38,27 @@ public sealed class Customer
         VerifiedBy = approverId;
     }
 
+    public void SetPasswordHash(string passwordHash)
+    {
+        if (string.IsNullOrWhiteSpace(passwordHash) || passwordHash.Length > 500)
+            throw new ArgumentException("A valid password hash is required.", nameof(passwordHash));
+        PasswordHash = passwordHash;
+    }
+
+    public void ChangePasswordHash(string passwordHash) => SetPasswordHash(passwordHash);
+
+    public void SetContactDetails(string? emailAddress, string? phoneNumber)
+    {
+        EmailAddress = NormalizeOptional(emailAddress, 254, nameof(emailAddress));
+        PhoneNumber = NormalizeOptional(phoneNumber, 32, nameof(phoneNumber));
+    }
+
+    public void UpdateProfile(string displayName, string? emailAddress, string? phoneNumber)
+    {
+        DisplayName = Required(displayName, nameof(displayName), 120);
+        SetContactDetails(emailAddress, phoneNumber);
+    }
+
     private static string NormalizeContact(string value)
     {
         var normalized = Required(value, nameof(value), 200).Trim().ToUpperInvariant();
@@ -48,5 +72,13 @@ public sealed class Customer
         if (string.IsNullOrWhiteSpace(value) || value.Trim().Length > maxLength)
             throw new ArgumentException($"{name} is required and must be at most {maxLength} characters.", name);
         return value.Trim();
+    }
+
+    private static string? NormalizeOptional(string? value, int maxLength, string name)
+    {
+        if (string.IsNullOrWhiteSpace(value)) return null;
+        var normalized = value.Trim();
+        if (normalized.Length > maxLength) throw new ArgumentException($"{name} must be at most {maxLength} characters.", name);
+        return normalized;
     }
 }

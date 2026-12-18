@@ -8,8 +8,7 @@ namespace PayLink.Api.Controllers;
 /// <summary>Support can see what was sent for a payment. Administrators can switch a mock channel off to demonstrate retries.</summary>
 [ApiController]
 [Route("api/notifications")]
-public sealed class NotificationsController(INotificationService notifications, MockNotificationSwitches switches,
-    IWebHostEnvironment environment, IConfiguration configuration) : StaffControllerBase(environment, configuration)
+public sealed class NotificationsController(INotificationService notifications, MockNotificationSwitches switches) : StaffControllerBase
 {
     [HttpGet("payments/{paymentReference}")]
     public async Task<ActionResult> ForPayment(string paymentReference, CancellationToken cancellationToken)

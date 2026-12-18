@@ -1,0 +1,636 @@
+<!DOCTYPE html><html lang="en" dir="ltr"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sahl — Overview Dashboard</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="d6a26bc247e2311c===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'success': '#15803D',
+        'on-success': '#FFFFFF',
+        'success-container': '#DCFCE7',
+        'on-success-container': '#14532D',
+        'warning': '#B45309',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FEF3C7',
+        'on-warning-container': '#78350F',
+        'info': '#0369A1',
+        'on-info': '#FFFFFF',
+        'info-container': '#E0F2FE',
+        'on-info-container': '#0C4A6E',
+        'light-primary': '#006161',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#0D7C7B',
+        'light-on-primary-container': '#FFFFFF',
+        'light-primary-tint': '#E6F4F3',
+        'light-on-primary-tint': '#003736',
+        'light-secondary': '#7B5800',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#FDBB24',
+        'light-on-secondary-container': '#3B2800',
+        'light-tertiary': '#854524',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#FFDBCC',
+        'light-on-tertiary-container': '#552002',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#690005',
+        'light-background': '#FBF9F4',
+        'light-on-background': '#1B1C19',
+        'light-surface': '#FBF9F4',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F5F3EE',
+        'light-surface-container': '#F0EEE9',
+        'light-surface-container-high': '#EAE8E3',
+        'light-surface-container-highest': '#E4E2DD',
+        'light-on-surface': '#1B1C19',
+        'light-surface-variant': '#D9E5E4',
+        'light-on-surface-variant': '#3E4948',
+        'light-outline': '#6E7979',
+        'light-outline-variant': '#BDC9C8',
+        'dark-primary': '#7BD5D4',
+        'dark-on-primary': '#003736',
+        'dark-primary-container': '#0D7C7B',
+        'dark-on-primary-container': '#FFFFFF',
+        'dark-primary-tint': '#003736',
+        'dark-on-primary-tint': '#98F2F0',
+        'dark-secondary': '#FFC241',
+        'dark-on-secondary': '#412D00',
+        'dark-secondary-container': '#E4A600',
+        'dark-on-secondary-container': '#271900',
+        'dark-tertiary': '#FFB693',
+        'dark-on-tertiary': '#552002',
+        'dark-tertiary-container': '#713615',
+        'dark-on-tertiary-container': '#FFDBCC',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#131411',
+        'dark-on-background': '#E4E2DD',
+        'dark-surface': '#131411',
+        'dark-surface-container-lowest': '#0E0E0C',
+        'dark-surface-container-low': '#1B1C19',
+        'dark-surface-container': '#1F201D',
+        'dark-surface-container-high': '#2A2A27',
+        'dark-surface-container-highest': '#343532',
+        'dark-on-surface': '#E4E2DD',
+        'dark-surface-variant': '#3E4948',
+        'dark-on-surface-variant': '#BDC9C8',
+        'dark-outline': '#879392',
+        'dark-outline-variant': '#3E4948',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '10px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '40px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Wix Madefor Display"', 'sans-serif'],
+        'headline': ['"Wix Madefor Display"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '48px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['30px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['15px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['13px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0.2px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&amp;family=Wix+Madefor+Display:wght@600;700&amp;family=Instrument+Sans:wght@400;500;600;700&amp;family=Source+Code+Pro:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    html[dir="rtl"] body { font-family: 'Cairo', 'Instrument Sans', sans-serif; }
+    html[dir="rtl"] .rtl-flip { transform: scaleX(-1); }
+  </style>
+</head>
+<body class="bg-light-background text-light-on-background font-body antialiased">
+  <div class="min-h-screen flex flex-col md:flex-row">
+    <!-- Desktop / Tablet Sidebar -->
+    <aside id="appSidebar" class="hidden md:flex md:w-[260px] md:shrink-0 min-h-screen flex-col justify-between bg-light-surface-container-lowest border-e border-light-outline-variant p-gutter-md">
+      <div class="flex flex-col gap-gutter-lg">
+        <a href="../overview/Overview.html" class="flex items-center gap-2.5 px-2 py-1 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary">
+          <svg width="34" height="34" viewBox="0 0 36 36" fill="none" aria-hidden="true">
+            <rect width="36" height="36" rx="10" fill="#006161"></rect>
+            <path d="M10 19.5C10 15.9 12.9 13 16.5 13H24C24 16.6 21.1 19.5 17.5 19.5H10Z" fill="#FDBB24"></path>
+            <path d="M12 23C12 20.8 13.8 19 16 19H26C26 21.2 24.2 23 22 23H12Z" fill="#FFFFFF"></path>
+          </svg>
+          <div class="flex items-baseline gap-1.5">
+            <span class="font-headline text-headline-md text-light-primary" data-i18n="brand">Sahl</span>
+            <span class="font-body text-label-md text-light-on-surface-variant" data-i18n="brandSub">سهل</span>
+          </div>
+        </a>
+
+        <nav aria-label="Main navigation" class="flex flex-col gap-1">
+          <a href="../overview/Overview.html" aria-current="page" class="flex items-center gap-3 min-h-[44px] px-3 py-2 rounded-md bg-light-primary-tint text-light-on-primary-tint font-label text-label-lg">
+            <span class="material-symbols-outlined text-[20px]" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">home</span>
+            <span data-design-text-token="label-lg" data-i18n="navOverview">Overview</span>
+          </a>
+          <a href="../my-wallet/MyWallet.html" class="flex items-center gap-3 min-h-[44px] px-3 py-2 rounded-md text-light-on-surface-variant hover:bg-light-surface-container-low font-label text-label-lg">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">account_balance_wallet</span>
+            <span data-design-text-token="label-lg" data-i18n="navWallet">My Wallet</span>
+          </a>
+          <a href="../pay-bills/PayBills.html" class="flex items-center gap-3 min-h-[44px] px-3 py-2 rounded-md text-light-on-surface-variant hover:bg-light-surface-container-low font-label text-label-lg">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">receipt_long</span>
+            <span data-design-text-token="label-lg" data-i18n="navBills">Pay Bills</span>
+          </a>
+          <a href="../transfers/Transfers.html" class="flex items-center gap-3 min-h-[44px] px-3 py-2 rounded-md text-light-on-surface-variant hover:bg-light-surface-container-low font-label text-label-lg">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">send_money</span>
+            <span data-design-text-token="label-lg" data-i18n="navTransfers">Transfers</span>
+          </a>
+          <a href="../transactions/Transactions.html" class="flex items-center gap-3 min-h-[44px] px-3 py-2 rounded-md text-light-on-surface-variant hover:bg-light-surface-container-low font-label text-label-lg">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">history</span>
+            <span data-design-text-token="label-lg" data-i18n="navTransactions">Transactions</span>
+          </a>
+          <a href="../notifications/Notifications.html" class="flex items-center justify-between min-h-[44px] px-3 py-2 rounded-md text-light-on-surface-variant hover:bg-light-surface-container-low font-label text-label-lg">
+            <span class="flex items-center gap-3">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">notifications</span>
+              <span data-design-text-token="label-lg" data-i18n="navNotifications">Notifications</span>
+            </span>
+            <span data-component-id="badge-numeric" data-component-type="badge" data-component-variant="numeric" class="inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full bg-light-secondary-container text-light-on-secondary-container font-label text-label-sm">3</span>
+          </a>
+          <a href="../help-support/HelpSupport.html" class="flex items-center gap-3 min-h-[44px] px-3 py-2 rounded-md text-light-on-surface-variant hover:bg-light-surface-container-low font-label text-label-lg">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">help</span>
+            <span data-design-text-token="label-lg" data-i18n="navHelp">Help &amp; Support</span>
+          </a>
+          <a href="../profile-settings/ProfileSettings.html" class="flex items-center gap-3 min-h-[44px] px-3 py-2 rounded-md text-light-on-surface-variant hover:bg-light-surface-container-low font-label text-label-lg">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">settings</span>
+            <span data-design-text-token="label-lg" data-i18n="navSettings">Settings</span>
+          </a>
+        </nav>
+      </div>
+
+      <div class="rounded-lg bg-light-surface-container-low p-3 flex flex-col gap-1">
+        <span class="font-label text-label-sm text-light-on-surface-variant" data-i18n="demoLabel">Demo Mode • Sample Data</span>
+        <span class="font-mono text-mono-md text-light-on-surface">SAHL-••••-4821</span>
+      </div>
+    </aside>
+
+    <!-- Main Column -->
+    <div class="flex-1 flex flex-col min-w-0 pb-20 md:pb-0">
+      <!-- Top Bar -->
+      <header class="sticky top-0 z-20 bg-light-surface-container-lowest border-b border-light-outline-variant px-gutter-md md:px-gutter-lg h-16 flex items-center justify-between gap-gutter-md">
+        <div class="flex items-center gap-3">
+          <button type="button" onclick="toggleMobileNav(true)" aria-label="Open menu" class="md:hidden inline-flex items-center justify-center w-10 h-10 rounded-md border border-light-outline-variant text-light-on-surface">
+            <span class="material-symbols-outlined text-[22px]">menu</span>
+          </button>
+          <h1 class="font-headline text-headline-md text-light-on-surface" data-design-text-token="headline-md" data-i18n="pageTitle">Overview</h1>
+        </div>
+
+        <div class="flex items-center gap-2 sm:gap-3">
+          <a href="../pay-bills/PayBills.html" class="hidden sm:inline-flex items-center gap-1.5 min-h-[40px] px-3.5 rounded-md bg-light-primary-tint text-light-on-primary-tint font-label text-label-md hover:bg-light-surface-variant">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">bolt</span>
+            <span data-design-text-token="label-md" data-i18n="quickPay">Quick Pay</span>
+          </a>
+
+          <button type="button" onclick="toggleLanguage()" title="Switch Language" class="inline-flex items-center gap-1 min-h-[40px] px-2.5 rounded-md border border-light-outline-variant text-light-on-surface font-label text-label-md hover:bg-light-surface-container-low">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">translate</span>
+            <span id="langLabel" class="hidden sm:inline">العربية</span>
+          </button>
+
+          <!-- Notification Bell -->
+          <div class="relative">
+            <button id="notifBtn" type="button" onclick="toggleDropdown(&#39;notifMenu&#39;)" aria-label="Notifications" class="relative inline-flex items-center justify-center w-10 h-10 rounded-md border border-light-outline-variant text-light-on-surface hover:bg-light-surface-container-low">
+              <span class="material-symbols-outlined text-[20px]">notifications</span>
+              <span class="absolute top-2 end-2 w-2 h-2 rounded-full bg-light-secondary-container ring-2 ring-light-surface-container-lowest"></span>
+            </button>
+            <div id="notifMenu" class="hidden absolute end-0 mt-2 w-80 rounded-lg bg-light-surface-container-lowest border border-light-outline-variant p-3 z-30">
+              <div class="flex items-center justify-between pb-2 mb-2 border-b border-light-outline-variant">
+                <span class="font-title text-title-md text-light-on-surface" data-i18n="notifTitle">Notifications</span>
+                <a href="../notifications/Notifications.html" class="font-label text-label-sm text-light-primary underline" data-i18n="viewAll">View all</a>
+              </div>
+              <div class="flex flex-col gap-2">
+                <a href="../transactions/Transactions.html" class="p-2 rounded-md bg-light-primary-tint/50 hover:bg-light-primary-tint flex flex-col gap-0.5">
+                  <span class="font-label text-label-md text-light-on-surface">Cairo Electricity paid (Demo)</span>
+                  <span class="font-body text-body-md text-light-on-surface-variant">EGP 320.00 • Today, 10:15 AM</span>
+                </a>
+                <a href="../transfers/Transfers.html" class="p-2 rounded-md hover:bg-light-surface-container-low flex flex-col gap-0.5">
+                  <span class="font-label text-label-md text-light-on-surface">Transfer from Karim Mansour</span>
+                  <span class="font-body text-body-md text-light-on-surface-variant">+EGP 500.00 • Yesterday</span>
+                </a>
+              </div>
+            </div>
+          </div>
+
+          <!-- Profile Dropdown -->
+          <div class="relative">
+            <button type="button" onclick="toggleDropdown(&#39;profileMenu&#39;)" class="inline-flex items-center gap-2 min-h-[40px] ps-1.5 pe-2.5 rounded-full border border-light-outline-variant bg-light-surface-container-lowest hover:bg-light-surface-container-low">
+              <span class="w-8 h-8 rounded-full bg-light-primary text-light-on-primary font-label text-label-md flex items-center justify-center">NE</span>
+              <span class="hidden sm:inline font-label text-label-md text-light-on-surface" data-i18n="userName">Nadia El-Masry</span>
+              <span class="material-symbols-outlined text-[18px] text-light-on-surface-variant" aria-hidden="true">expand_more</span>
+            </button>
+            <div id="profileMenu" class="hidden absolute end-0 mt-2 w-60 rounded-lg bg-light-surface-container-lowest border border-light-outline-variant p-2 z-30">
+              <div class="px-3 py-2 border-b border-light-outline-variant mb-1">
+                <p class="font-title text-title-md text-light-on-surface" data-i18n="userName">Nadia El-Masry</p>
+                <p class="font-mono text-mono-md text-light-on-surface-variant">SAHL-••••-4821</p>
+              </div>
+              <a href="../profile-settings/ProfileSettings.html" class="flex items-center gap-2.5 px-3 py-2 rounded-md text-light-on-surface hover:bg-light-surface-container-low font-body text-body-md">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">person</span>
+                <span data-i18n="profileSettings">Profile &amp; Settings</span>
+              </a>
+              <button type="button" onclick="openModal(&#39;logoutModal&#39;)" class="w-full flex items-center gap-2.5 px-3 py-2 rounded-md text-light-error hover:bg-light-error-container/40 font-body text-body-md">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">logout</span>
+                <span data-i18n="signOut">Sign Out</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <!-- Main Content -->
+      <main class="w-full max-w-[1120px] mx-auto p-gutter-md md:p-gutter-lg flex flex-col gap-gutter-lg">
+        <!-- Greeting + Empty State Toggle -->
+        <div class="flex flex-wrap items-center justify-between gap-gutter-md">
+          <div>
+            <h2 class="font-headline text-headline-lg text-light-on-surface" data-design-text-token="headline-lg" data-i18n="greeting">Good morning, Nadia</h2>
+            <p class="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md" data-i18n="greetingSub">Everything in your wallet is clear and ready. (Demo data)</p>
+          </div>
+          <button id="emptyToggleBtn" type="button" onclick="toggleEmptyState()" class="inline-flex items-center gap-1.5 min-h-[40px] px-3.5 rounded-md border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-label text-label-md hover:bg-light-surface-container-low">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">visibility</span>
+            <span id="emptyToggleLabel" data-design-text-token="label-md">Preview New User Empty State</span>
+          </button>
+        </div>
+
+        <!-- Account Alert Banner -->
+        <div class="rounded-lg bg-light-secondary-container/25 border border-light-secondary-container p-gutter-md flex flex-wrap items-center justify-between gap-gutter-md" role="status">
+          <div class="flex items-center gap-3">
+            <span class="material-symbols-outlined text-[24px] text-light-secondary" aria-hidden="true">notifications_active</span>
+            <div>
+              <p class="font-title text-title-md text-light-on-surface" data-i18n="alertTitle">Demo Reminder: WE Home Internet bill due in 3 days</p>
+              <p class="font-body text-body-md text-light-on-surface-variant" data-i18n="alertDesc">Amount due: EGP 265.00 • Landline 02-2735-••••</p>
+            </div>
+          </div>
+          <a href="../pay-bills/PayBills.html" class="inline-flex items-center justify-center min-h-[40px] px-4 rounded-md bg-light-primary text-light-on-primary font-label text-label-md hover:bg-light-primary-container" data-i18n="payNow">Pay Now</a>
+        </div>
+
+        <!-- Wallet Balance Hero + Quick Actions -->
+        <section class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-stretch">
+          <article class="lg:col-span-7 rounded-xl bg-light-primary text-light-on-primary p-gutter-lg sm:p-gutter-xl flex flex-col justify-between gap-gutter-lg">
+            <div class="flex items-start justify-between gap-4">
+              <div class="flex flex-col gap-1">
+                <span class="font-label text-label-md opacity-90" data-design-text-token="label-md" data-i18n="availBalance">Available Wallet Balance</span>
+                <div class="flex items-baseline gap-2">
+                  <span id="balanceDisplay" class="font-headline text-display-lg-mobile sm:text-display-lg tabular-nums" data-design-text-token="display-lg">EGP 4,850.00</span>
+                </div>
+                <span class="font-mono text-mono-md opacity-85">SAHL-••••-4821</span>
+              </div>
+              <button type="button" onclick="toggleBalance()" aria-label="Show or hide balance" class="inline-flex items-center gap-1.5 min-h-[40px] px-3 rounded-md bg-light-on-primary/15 text-light-on-primary font-label text-label-md hover:bg-light-on-primary/25">
+                <span id="balEyeIcon" class="material-symbols-outlined text-[18px]" aria-hidden="true">visibility_off</span>
+                <span id="balEyeText" data-i18n="hideBal">Hide</span>
+              </button>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-gutter-sm">
+              <a href="../my-wallet/MyWallet.html" class="inline-flex items-center justify-center gap-2 min-h-[48px] px-4 rounded-md bg-light-secondary-container text-light-on-secondary-container font-label text-label-lg hover:opacity-95">
+                <span class="material-symbols-outlined text-[20px]" aria-hidden="true">add_circle</span>
+                <span data-design-text-token="label-lg" data-i18n="actAddMoney">Add Money</span>
+              </a>
+              <a href="../transfers/Transfers.html" class="inline-flex items-center justify-center gap-2 min-h-[48px] px-4 rounded-md bg-light-on-primary text-light-primary font-label text-label-lg hover:opacity-95">
+                <span class="material-symbols-outlined text-[20px]" aria-hidden="true">send_money</span>
+                <span data-design-text-token="label-lg" data-i18n="actTransfer">Transfer</span>
+              </a>
+              <a href="../pay-bills/PayBills.html" class="inline-flex items-center justify-center gap-2 min-h-[48px] px-4 rounded-md bg-light-on-primary/15 text-light-on-primary border border-light-on-primary/30 font-label text-label-lg hover:bg-light-on-primary/25">
+                <span class="material-symbols-outlined text-[20px]" aria-hidden="true">receipt_long</span>
+                <span data-design-text-token="label-lg" data-i18n="actPayBills">Pay Bills</span>
+              </a>
+            </div>
+          </article>
+
+          <!-- Spending Summary Card -->
+          <article class="lg:col-span-5 rounded-xl bg-light-surface-container-lowest border border-light-outline-variant p-gutter-lg flex flex-col justify-between gap-gutter-md">
+            <div class="flex items-center justify-between gap-2">
+              <h3 class="font-title text-title-lg text-light-on-surface" data-design-text-token="title-lg" data-i18n="spendingTitle">Spending Summary</h3>
+              <select id="spendRange" onchange="updateSpendingSummary()" aria-label="Time range" class="min-h-[36px] rounded-md border border-light-outline-variant bg-light-surface-container-low px-2.5 py-1 font-label text-label-md text-light-on-surface">
+                <option value="month">This Month</option>
+                <option value="week">This Week</option>
+              </select>
+            </div>
+            <div id="spendingContent" class="flex flex-col gap-3">
+              <div>
+                <p id="spendTotal" class="font-headline text-headline-lg text-light-on-surface tabular-nums">EGP 1,840.00</p>
+                <p class="font-body text-body-md text-light-on-surface-variant" data-i18n="spendSub">Total spent across bills and transfers</p>
+              </div>
+              <div class="flex flex-col gap-2 pt-2 border-t border-light-outline-variant">
+                <div class="flex items-center justify-between font-body text-body-md">
+                  <span class="text-light-on-surface-variant" data-i18n="catBills">Household Bills</span>
+                  <span id="spendBills" class="font-label text-label-lg tabular-nums">EGP 1,090.00</span>
+                </div>
+                <div class="w-full h-2 rounded-full bg-light-surface-container">
+                  <div class="h-2 rounded-full bg-light-primary w-[60%]"></div>
+                </div>
+                <div class="flex items-center justify-between font-body text-body-md pt-1">
+                  <span class="text-light-on-surface-variant" data-i18n="catTransfers">Transfers</span>
+                  <span id="spendTransfers" class="font-label text-label-lg tabular-nums">EGP 750.00</span>
+                </div>
+                <div class="w-full h-2 rounded-full bg-light-surface-container">
+                  <div class="h-2 rounded-full bg-light-secondary-container w-[40%]"></div>
+                </div>
+              </div>
+            </div>
+          </article>
+        </section>
+
+        <!-- Populated State: Recent Transactions + Frequent Billers -->
+        <div id="populatedState" class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg">
+          <section class="lg:col-span-7 rounded-xl bg-light-surface-container-lowest border border-light-outline-variant p-gutter-lg flex flex-col gap-gutter-md">
+            <div class="flex items-center justify-between">
+              <h3 class="font-title text-title-lg text-light-on-surface" data-design-text-token="title-lg" data-i18n="recentTx">Recent Transactions</h3>
+              <a href="../transactions/Transactions.html" class="font-label text-label-md text-light-primary underline underline-offset-2" data-i18n="seeAll">See all</a>
+            </div>
+            <div class="flex flex-col divide-y divide-light-outline-variant">
+              <a href="../transactions/Transactions.html" class="py-3 flex items-center justify-between gap-3 hover:bg-light-surface-container-low/60 rounded-md px-2">
+                <div class="flex items-center gap-3 min-w-0">
+                  <span class="w-10 h-10 rounded-full bg-light-primary-tint text-light-primary flex items-center justify-center shrink-0"><span class="material-symbols-outlined text-[20px]">bolt</span></span>
+                  <div class="min-w-0">
+                    <p class="font-title text-title-md text-light-on-surface truncate">Cairo Electricity</p>
+                    <p class="font-body text-body-md text-light-on-surface-variant">Bill Payment • Today, 10:15 AM</p>
+                  </div>
+                </div>
+                <div class="text-end shrink-0 flex flex-col items-end gap-1">
+                  <span class="font-label text-label-lg text-light-on-surface tabular-nums">-EGP 320.00</span>
+                  <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-success-container text-on-success-container font-label text-label-sm">Completed</span>
+                </div>
+              </a>
+              <a href="../transactions/Transactions.html" class="py-3 flex items-center justify-between gap-3 hover:bg-light-surface-container-low/60 rounded-md px-2">
+                <div class="flex items-center gap-3 min-w-0">
+                  <span class="w-10 h-10 rounded-full bg-success-container text-on-success-container flex items-center justify-center shrink-0"><span class="material-symbols-outlined text-[20px]">arrow_downward</span></span>
+                  <div class="min-w-0">
+                    <p class="font-title text-title-md text-light-on-surface truncate">Karim Mansour</p>
+                    <p class="font-body text-body-md text-light-on-surface-variant">Transfer Received • Yesterday</p>
+                  </div>
+                </div>
+                <div class="text-end shrink-0 flex flex-col items-end gap-1">
+                  <span class="font-label text-label-lg text-success tabular-nums">+EGP 500.00</span>
+                  <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-success-container text-on-success-container font-label text-label-sm">Completed</span>
+                </div>
+              </a>
+              <a href="../transactions/Transactions.html" class="py-3 flex items-center justify-between gap-3 hover:bg-light-surface-container-low/60 rounded-md px-2">
+                <div class="flex items-center gap-3 min-w-0">
+                  <span class="w-10 h-10 rounded-full bg-warning-container text-on-warning-container flex items-center justify-center shrink-0"><span class="material-symbols-outlined text-[20px]">water_drop</span></span>
+                  <div class="min-w-0">
+                    <p class="font-title text-title-md text-light-on-surface truncate">Alexandria Water Co.</p>
+                    <p class="font-body text-body-md text-light-on-surface-variant">Bill Payment • Nov 24</p>
+                  </div>
+                </div>
+                <div class="text-end shrink-0 flex flex-col items-end gap-1">
+                  <span class="font-label text-label-lg text-light-on-surface tabular-nums">-EGP 150.00</span>
+                  <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-warning-container text-on-warning-container font-label text-label-sm">Pending</span>
+                </div>
+              </a>
+            </div>
+          </section>
+
+          <section class="lg:col-span-5 rounded-xl bg-light-surface-container-lowest border border-light-outline-variant p-gutter-lg flex flex-col gap-gutter-md">
+            <div class="flex items-center justify-between">
+              <h3 class="font-title text-title-lg text-light-on-surface" data-design-text-token="title-lg" data-i18n="freqBillers">Frequently Used Billers</h3>
+              <a href="../pay-bills/PayBills.html" class="font-label text-label-md text-light-primary underline underline-offset-2" data-i18n="allBillers">All billers</a>
+            </div>
+            <div class="grid grid-cols-2 gap-gutter-sm">
+              <a href="../pay-bills/PayBills.html" class="p-3.5 rounded-lg border border-light-outline-variant hover:border-light-primary hover:bg-light-primary-tint/30 flex flex-col gap-2">
+                <span class="w-10 h-10 rounded-md bg-light-primary-tint text-light-primary flex items-center justify-center"><span class="material-symbols-outlined text-[20px]">bolt</span></span>
+                <span class="font-title text-title-md text-light-on-surface">Cairo Electricity</span>
+                <span class="font-label text-label-sm text-light-on-surface-variant">Electricity</span>
+              </a>
+              <a href="../pay-bills/PayBills.html" class="p-3.5 rounded-lg border border-light-outline-variant hover:border-light-primary hover:bg-light-primary-tint/30 flex flex-col gap-2">
+                <span class="w-10 h-10 rounded-md bg-light-primary-tint text-light-primary flex items-center justify-center"><span class="material-symbols-outlined text-[20px]">wifi</span></span>
+                <span class="font-title text-title-md text-light-on-surface">WE Internet</span>
+                <span class="font-label text-label-sm text-light-on-surface-variant">Home Internet</span>
+              </a>
+              <a href="../pay-bills/PayBills.html" class="p-3.5 rounded-lg border border-light-outline-variant hover:border-light-primary hover:bg-light-primary-tint/30 flex flex-col gap-2">
+                <span class="w-10 h-10 rounded-md bg-light-primary-tint text-light-primary flex items-center justify-center"><span class="material-symbols-outlined text-[20px]">smartphone</span></span>
+                <span class="font-title text-title-md text-light-on-surface">Vodafone Egypt</span>
+                <span class="font-label text-label-sm text-light-on-surface-variant">Mobile Top-up</span>
+              </a>
+              <a href="../pay-bills/PayBills.html" class="p-3.5 rounded-lg border border-light-outline-variant hover:border-light-primary hover:bg-light-primary-tint/30 flex flex-col gap-2">
+                <span class="w-10 h-10 rounded-md bg-light-primary-tint text-light-primary flex items-center justify-center"><span class="material-symbols-outlined text-[20px]">water_drop</span></span>
+                <span class="font-title text-title-md text-light-on-surface">Alexandria Water</span>
+                <span class="font-label text-label-sm text-light-on-surface-variant">Water Utility</span>
+              </a>
+            </div>
+          </section>
+        </div>
+
+        <!-- Empty State (New User) -->
+        <section id="emptyState" class="hidden rounded-xl bg-light-surface-container-lowest border border-light-outline-variant p-gutter-xl text-center flex flex-col items-center gap-gutter-md">
+          <div class="w-14 h-14 rounded-full bg-light-primary-tint text-light-primary flex items-center justify-center">
+            <span class="material-symbols-outlined text-[28px]" aria-hidden="true">wallet</span>
+          </div>
+          <div class="max-w-md flex flex-col gap-1">
+            <h3 class="font-headline text-headline-md text-light-on-surface" data-i18n="emptyTitle">No transactions yet</h3>
+            <p class="font-body text-body-md text-light-on-surface-variant" data-i18n="emptySub">When you add money, pay an electricity or mobile bill, or send money to a friend, your activity will appear here.</p>
+          </div>
+          <a href="../my-wallet/MyWallet.html" class="inline-flex items-center justify-center gap-2 min-h-[44px] px-5 rounded-md bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-light-primary-container">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">add_circle</span>
+            <span data-i18n="emptyBtn">Add Money to Start</span>
+          </a>
+        </section>
+      </main>
+    </div>
+
+    <!-- Mobile Bottom Navigation -->
+    <nav aria-label="Mobile navigation" class="md:hidden fixed bottom-0 inset-x-0 z-20 bg-light-surface-container-lowest border-t border-light-outline-variant grid grid-cols-5 h-16">
+      <a href="../overview/Overview.html" aria-current="page" class="flex flex-col items-center justify-center gap-0.5 text-light-primary font-label text-label-sm">
+        <span class="material-symbols-outlined text-[22px]" style="font-variation-settings: &#39;FILL&#39; 1;">home</span>
+        <span>Home</span>
+      </a>
+      <a href="../my-wallet/MyWallet.html" class="flex flex-col items-center justify-center gap-0.5 text-light-on-surface-variant font-label text-label-sm">
+        <span class="material-symbols-outlined text-[22px]">account_balance_wallet</span>
+        <span>Wallet</span>
+      </a>
+      <a href="../pay-bills/PayBills.html" class="flex flex-col items-center justify-center gap-0.5 text-light-on-surface-variant font-label text-label-sm">
+        <span class="material-symbols-outlined text-[22px]">receipt_long</span>
+        <span>Bills</span>
+      </a>
+      <a href="../transfers/Transfers.html" class="flex flex-col items-center justify-center gap-0.5 text-light-on-surface-variant font-label text-label-sm">
+        <span class="material-symbols-outlined text-[22px]">send_money</span>
+        <span>Transfer</span>
+      </a>
+      <button type="button" onclick="toggleMobileNav(true)" class="flex flex-col items-center justify-center gap-0.5 text-light-on-surface-variant font-label text-label-sm">
+        <span class="material-symbols-outlined text-[22px]">menu</span>
+        <span>More</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Mobile Navigation Drawer -->
+  <div id="mobileNavDrawer" class="hidden fixed inset-0 z-40 bg-light-on-surface/40 flex">
+    <div class="w-72 max-w-[85vw] min-h-screen bg-light-surface-container-lowest p-gutter-md flex flex-col justify-between">
+      <div class="flex flex-col gap-gutter-md">
+        <div class="flex items-center justify-between pb-2 border-b border-light-outline-variant">
+          <span class="font-headline text-headline-md text-light-primary">Sahl سهل</span>
+          <button type="button" onclick="toggleMobileNav(false)" aria-label="Close menu" class="w-10 h-10 inline-flex items-center justify-center rounded-md hover:bg-light-surface-container-low">
+            <span class="material-symbols-outlined">close</span>
+          </button>
+        </div>
+        <nav class="flex flex-col gap-1">
+          <a href="../overview/Overview.html" class="min-h-[44px] px-3 py-2 rounded-md bg-light-primary-tint text-light-on-primary-tint font-label text-label-lg flex items-center gap-3"><span class="material-symbols-outlined">home</span>Overview</a>
+          <a href="../my-wallet/MyWallet.html" class="min-h-[44px] px-3 py-2 rounded-md text-light-on-surface flex items-center gap-3"><span class="material-symbols-outlined">account_balance_wallet</span>My Wallet</a>
+          <a href="../pay-bills/PayBills.html" class="min-h-[44px] px-3 py-2 rounded-md text-light-on-surface flex items-center gap-3"><span class="material-symbols-outlined">receipt_long</span>Pay Bills</a>
+          <a href="../transfers/Transfers.html" class="min-h-[44px] px-3 py-2 rounded-md text-light-on-surface flex items-center gap-3"><span class="material-symbols-outlined">send_money</span>Transfers</a>
+          <a href="../transactions/Transactions.html" class="min-h-[44px] px-3 py-2 rounded-md text-light-on-surface flex items-center gap-3"><span class="material-symbols-outlined">history</span>Transactions</a>
+          <a href="../notifications/Notifications.html" class="min-h-[44px] px-3 py-2 rounded-md text-light-on-surface flex items-center gap-3"><span class="material-symbols-outlined">notifications</span>Notifications</a>
+          <a href="../help-support/HelpSupport.html" class="min-h-[44px] px-3 py-2 rounded-md text-light-on-surface flex items-center gap-3"><span class="material-symbols-outlined">help</span>Help &amp; Support</a>
+          <a href="../profile-settings/ProfileSettings.html" class="min-h-[44px] px-3 py-2 rounded-md text-light-on-surface flex items-center gap-3"><span class="material-symbols-outlined">settings</span>Settings</a>
+        </nav>
+      </div>
+    </div>
+    <div class="flex-1" onclick="toggleMobileNav(false)"></div>
+  </div>
+
+  <!-- Logout Confirmation Dialog -->
+  <div id="logoutModal" class="hidden fixed inset-0 z-50 bg-light-on-surface/40 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="logoutTitle">
+    <div class="w-full max-w-sm rounded-xl bg-light-surface-container-lowest border border-light-outline-variant p-gutter-lg flex flex-col gap-gutter-md">
+      <div class="flex items-center justify-between">
+        <h3 id="logoutTitle" class="font-headline text-headline-md text-light-on-surface" data-i18n="logoutTitle">Sign out of Sahl?</h3>
+        <button type="button" onclick="closeModal(&#39;logoutModal&#39;)" aria-label="Close" class="w-9 h-9 inline-flex items-center justify-center rounded-md hover:bg-light-surface-container-low"><span class="material-symbols-outlined">close</span></button>
+      </div>
+      <p class="font-body text-body-md text-light-on-surface-variant" data-i18n="logoutDesc">You will need to sign in again to access your demo wallet.</p>
+      <div class="flex items-center justify-end gap-2 pt-2">
+        <button type="button" onclick="closeModal(&#39;logoutModal&#39;)" class="min-h-[44px] px-4 rounded-md border border-light-outline-variant font-label text-label-lg text-light-on-surface">Cancel</button>
+        <a href="../sign-in/SignIn.html" class="inline-flex items-center justify-center min-h-[44px] px-5 rounded-md bg-light-error text-light-on-error font-label text-label-lg">Sign Out</a>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const i18n = {
+      en: {
+        brand: "Sahl", brandSub: "سهل", pageTitle: "Overview", quickPay: "Quick Pay", langBtn: "العربية",
+        navOverview: "Overview", navWallet: "My Wallet", navBills: "Pay Bills", navTransfers: "Transfers",
+        navTransactions: "Transactions", navNotifications: "Notifications", navHelp: "Help & Support", navSettings: "Settings",
+        demoLabel: "Demo Mode • Sample Data", notifTitle: "Notifications", viewAll: "View all",
+        userName: "Nadia El-Masry", profileSettings: "Profile & Settings", signOut: "Sign Out",
+        greeting: "Good morning, Nadia", greetingSub: "Everything in your wallet is clear and ready. (Demo data)",
+        alertTitle: "Demo Reminder: WE Home Internet bill due in 3 days", alertDesc: "Amount due: EGP 265.00 • Landline 02-2735-••••",
+        payNow: "Pay Now", availBalance: "Available Wallet Balance", hideBal: "Hide",
+        actAddMoney: "Add Money", actTransfer: "Transfer", actPayBills: "Pay Bills",
+        spendingTitle: "Spending Summary", spendSub: "Total spent across bills and transfers",
+        catBills: "Household Bills", catTransfers: "Transfers", recentTx: "Recent Transactions",
+        seeAll: "See all", freqBillers: "Frequently Used Billers", allBillers: "All billers",
+        emptyTitle: "No transactions yet", emptySub: "When you add money, pay an electricity or mobile bill, or send money to a friend, your activity will appear here.",
+        emptyBtn: "Add Money to Start", logoutTitle: "Sign out of Sahl?", logoutDesc: "You will need to sign in again to access your demo wallet."
+      },
+      ar: {
+        brand: "سهل", brandSub: "Sahl", pageTitle: "نظرة عامة", quickPay: "دفع سريع", langBtn: "English",
+        navOverview: "نظرة عامة", navWallet: "محفظتي", navBills: "دفع الفواتير", navTransfers: "التحويلات",
+        navTransactions: "سجل المعاملات", navNotifications: "الإشعارات", navHelp: "المساعدة والدعم", navSettings: "الإعدادات",
+        demoLabel: "وضع تجريبي • بيانات وهمية", notifTitle: "الإشعارات", viewAll: "عرض الكل",
+        userName: "نادية المصري", profileSettings: "الملف الشخصي والإعدادات", signOut: "تسجيل الخروج",
+        greeting: "صباح الخير يا نادية", greetingSub: "كل شيء في محفظتك واضح وجاهز للاستخدام. (بيانات تجريبية)",
+        alertTitle: "تذكير تجريبي: فاتورة إنترنت WE تستحق خلال ٣ أيام", alertDesc: "المبلغ المستحق: ٢٦٥٫٠٠ جنيه مصري • خط أرضي ٠٢-٢٧٣٥-••••",
+        payNow: "ادفع الآن", availBalance: "الرصيد المتاح في المحفظة", hideBal: "إخفاء",
+        actAddMoney: "إضافة رصيد", actTransfer: "تحويل أموال", actPayBills: "دفع الفواتير",
+        spendingTitle: "ملخص المصروفات", spendSub: "إجمالي المدفوعات في الفواتير والتحويلات",
+        catBills: "فواتير المنزل", catTransfers: "التحويلات", recentTx: "أحدث المعاملات",
+        seeAll: "عرض الكل", freqBillers: "الجهات الأكثر استخداماً", allBillers: "كل الجهات",
+        emptyTitle: "لا توجد معاملات بعد", emptySub: "عندما تضيف رصيداً أو تدفع فاتورة كهرباء أو موبايل أو تحول أموالاً لصديق، ستظهر هنا.",
+        emptyBtn: "أضف رصيداً للبدء", logoutTitle: "تسجيل الخروج من سهل؟", logoutDesc: "ستحتاج إلى تسجيل الدخول مرة أخرى للوصول إلى محفظتك التجريبية."
+      }
+    };
+    let currentLang = "en";
+    try { currentLang = localStorage.getItem("sahl_lang") || "en"; } catch(e) {}
+    function applyLang(lang) {
+      currentLang = lang;
+      try { localStorage.setItem("sahl_lang", lang); } catch(e) {}
+      document.documentElement.lang = lang;
+      document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
+      document.getElementById("langLabel").textContent = i18n[lang].langBtn;
+      document.querySelectorAll("[data-i18n]").forEach(el => {
+        const k = el.getAttribute("data-i18n");
+        if (i18n[lang][k]) el.textContent = i18n[lang][k];
+      });
+    }
+    function toggleLanguage() { applyLang(currentLang === "en" ? "ar" : "en"); }
+    applyLang(currentLang);
+
+    let balVisible = true;
+    function toggleBalance() {
+      balVisible = !balVisible;
+      document.getElementById("balanceDisplay").textContent = balVisible ? (currentLang === "ar" ? "٤٬٨٥٠٫٠٠ ج.م" : "EGP 4,850.00") : "EGP ••••••";
+      document.getElementById("balEyeIcon").textContent = balVisible ? "visibility_off" : "visibility";
+      document.getElementById("balEyeText").textContent = balVisible ? (currentLang === "ar" ? "إخفاء" : "Hide") : (currentLang === "ar" ? "إظهار" : "Show");
+    }
+
+    let isEmpty = false;
+    function toggleEmptyState() {
+      isEmpty = !isEmpty;
+      document.getElementById("populatedState").classList.toggle("hidden", isEmpty);
+      document.getElementById("emptyState").classList.toggle("hidden", !isEmpty);
+      document.getElementById("emptyToggleLabel").textContent = isEmpty ? "Back to Populated Dashboard" : "Preview New User Empty State";
+    }
+
+    function updateSpendingSummary() {
+      const r = document.getElementById("spendRange").value;
+      document.getElementById("spendTotal").textContent = r === "week" ? "EGP 470.00" : "EGP 1,840.00";
+      document.getElementById("spendBills").textContent = r === "week" ? "EGP 320.00" : "EGP 1,090.00";
+      document.getElementById("spendTransfers").textContent = r === "week" ? "EGP 150.00" : "EGP 750.00";
+    }
+
+    function toggleDropdown(id) {
+      ["notifMenu", "profileMenu"].forEach(m => {
+        if (m !== id) document.getElementById(m).classList.add("hidden");
+      });
+      document.getElementById(id).classList.toggle("hidden");
+    }
+    function toggleMobileNav(open) {
+      document.getElementById("mobileNavDrawer").classList.toggle("hidden", !open);
+    }
+    function openModal(id) {
+      document.getElementById("profileMenu").classList.add("hidden");
+      document.getElementById(id).classList.remove("hidden");
+    }
+    function closeModal(id) {
+      document.getElementById(id).classList.add("hidden");
+    }
+  </script>
+
+
+</body></html>

@@ -19,6 +19,8 @@ internal sealed class InMemoryWalletStore : IAccountRepository, IWalletRepositor
 
     public Task<Customer?> GetCustomerAsync(Guid customerId, CancellationToken cancellationToken) => Task.FromResult(_customers.GetValueOrDefault(customerId));
     public Task<Customer?> GetByContactAsync(string normalizedContact, CancellationToken cancellationToken) => Task.FromResult(_customers.Values.SingleOrDefault(x => x.ContactIdentifier == normalizedContact));
+    public Task<IReadOnlyList<Customer>> ListBasicCustomersAsync(CancellationToken cancellationToken)
+        => Task.FromResult<IReadOnlyList<Customer>>(_customers.Values.Where(x => x.VerificationLevel == VerificationLevel.Basic).ToArray());
     public void AddCustomer(Customer customer) => _pendingCustomers.Add(customer);
     public Task<WalletEntity?> GetByCustomerAsync(Guid customerId, CancellationToken cancellationToken) => Task.FromResult(_wallets.Values.SingleOrDefault(x => x.CustomerId == customerId));
     public Task<WalletEntity?> GetByIdAsync(Guid walletId, CancellationToken cancellationToken) => Task.FromResult(_wallets.GetValueOrDefault(walletId));
@@ -30,6 +32,9 @@ internal sealed class InMemoryWalletStore : IAccountRepository, IWalletRepositor
         => Task.FromResult<IReadOnlyList<LedgerEntry>>(_entries.Where(x => x.WalletId == walletId).OrderByDescending(x => x.CreatedAt).Skip(skip).Take(take).ToArray());
     public Task<bool> ReferenceExistsAsync(string reference, CancellationToken cancellationToken) => Task.FromResult(_entries.Any(x => x.Reference == reference));
     public Task<LedgerEntry?> GetByReferenceAsync(string reference, CancellationToken cancellationToken) => Task.FromResult(_entries.SingleOrDefault(x => x.Reference == reference));
+    public Task<IReadOnlyList<LedgerEntry>> GetTransferEntriesByReferenceAsync(string reference, CancellationToken cancellationToken)
+        => Task.FromResult<IReadOnlyList<LedgerEntry>>(_entries.Where(x => x.Reference == reference
+            && x.Type is LedgerEntryType.TransferDebit or LedgerEntryType.TransferCredit).ToArray());
     public void AddEntry(LedgerEntry entry) => _pendingEntries.Add(entry);
     public Task<FundHold?> GetByPaymentReferenceAsync(string paymentReference, CancellationToken cancellationToken) => Task.FromResult(_holds.GetValueOrDefault(paymentReference));
     public void AddHold(FundHold hold) => _pendingHolds.Add(hold);

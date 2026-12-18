@@ -19,6 +19,13 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- Keep the earlier account and wallet test cases in the CI test assembly. -->
+    <Compile Include="..\..\test\PayLink.UnitTests\Accounts\**\*.cs" LinkBase="LegacyTests\Accounts" />
+    <Compile Include="..\..\test\PayLink.UnitTests\Wallet\**\*.cs" LinkBase="LegacyTests\Wallet" />
+    <Compile Include="..\..\test\PayLink.UnitTests\TestDoubles\**\*.cs" LinkBase="LegacyTests\TestDoubles" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\..\src\PayLink.Domain\PayLink.Domain.csproj" />
     <ProjectReference Include="..\..\src\PayLink.Application\PayLink.Application.csproj" />
     <ProjectReference Include="..\..\src\PayLink.Infrastructure\PayLink.Infrastructure.csproj" />

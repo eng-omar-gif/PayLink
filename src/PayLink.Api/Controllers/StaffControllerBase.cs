@@ -3,23 +3,13 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace PayLink.Api.Controllers;
 
-/// <summary>
-/// Shared check for support and administrator routes, using the same claims the catalog admin routes use.
-/// Authentication is not wired in Program.cs yet, so for local demos set Staff:AllowAnonymousInDevelopment=true
-/// (it only works when ASPNETCORE_ENVIRONMENT is Development).
-/// </summary>
-public abstract class StaffControllerBase(IWebHostEnvironment environment, IConfiguration configuration) : ControllerBase
+/// <summary>Shared role and identity checks for support and administrator routes.</summary>
+public abstract class StaffControllerBase : ControllerBase
 {
     protected bool TryGetStaff(bool adminOnly, out Guid actorId, out ActionResult? denied)
     {
         actorId = Guid.Empty;
         denied = null;
-        if (environment.IsDevelopment() && configuration.GetValue("Staff:AllowAnonymousInDevelopment", false))
-        {
-            actorId = Guid.Parse("00000000-0000-0000-0000-00000000d3a0");
-            return true;
-        }
-
         if (User.Identity?.IsAuthenticated != true)
         {
             denied = Unauthorized(new ProblemDetails { Status = StatusCodes.Status401Unauthorized, Title = "Authentication required." });

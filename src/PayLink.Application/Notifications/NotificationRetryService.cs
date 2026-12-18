@@ -3,7 +3,8 @@ using PayLink.Domain.Notifications;
 namespace PayLink.Application.Notifications;
 
 /// <summary>How many times a message is tried and how long to wait between tries.</summary>
-public sealed record NotificationRetrySettings(int MaxAttempts = 3, TimeSpan? DelayBetweenAttempts = null);
+// Requirement: one initial delivery attempt plus at most three retries.
+public sealed record NotificationRetrySettings(int MaxAttempts = 4, TimeSpan? DelayBetweenAttempts = null);
 
 /// <summary>Sends one message with a bounded number of attempts. After the last failed attempt the message is Undelivered.</summary>
 public sealed class NotificationRetryService(NotificationRetrySettings settings, TimeProvider timeProvider)

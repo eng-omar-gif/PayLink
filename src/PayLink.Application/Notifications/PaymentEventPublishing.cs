@@ -9,7 +9,8 @@ namespace PayLink.Application.Notifications;
 /// Wraps the payment service so every outcome is published as an event, without any change to PaymentService itself.
 /// Publishing is fire-and-forget: if it fails, the payment result the customer receives is unchanged.
 /// </summary>
-public sealed class EventPublishingPaymentService(IPaymentService inner, IPaymentEventPublisher publisher, TimeProvider timeProvider) : IPaymentService
+public sealed class EventPublishingPaymentService(IPaymentService inner, IPaymentEventPublisher publisher, TimeProvider timeProvider,
+    IPaymentRepository? payments = null) : IPaymentService
 {
     public Task<OperationResult<BillInquiryResult>> InquireAsync(BillInquiryRequest request, CancellationToken cancellationToken = default)
         => inner.InquireAsync(request, cancellationToken);
@@ -22,8 +23,27 @@ public sealed class EventPublishingPaymentService(IPaymentService inner, IPaymen
         return result;
     }
 
+    public async Task<OperationResult<PaymentResult>> ApprovePaymentAsync(string paymentReference, Guid administratorId, CancellationToken cancellationToken = default)
+    {
+        var result = await inner.ApprovePaymentAsync(paymentReference, administratorId, cancellationToken);
+        if (result.Succeeded && result.Value is { } payment)
+            PaymentEventMapper.TryPublish(publisher, await GetCustomerIdAsync(payment.PaymentId, cancellationToken), payment.PaymentReference, payment.Status, payment.TotalAmount, payment.FailureReason, timeProvider.GetUtcNow());
+        return result;
+    }
+
+    public async Task<OperationResult<PaymentResult>> RejectPaymentAsync(string paymentReference, Guid administratorId, string reason, CancellationToken cancellationToken = default)
+    {
+        var result = await inner.RejectPaymentAsync(paymentReference, administratorId, reason, cancellationToken);
+        if (result.Succeeded && result.Value is { } payment)
+            PaymentEventMapper.TryPublish(publisher, await GetCustomerIdAsync(payment.PaymentId, cancellationToken), payment.PaymentReference, payment.Status, payment.TotalAmount, payment.FailureReason, timeProvider.GetUtcNow());
+        return result;
+    }
+
     public Task<PaymentDetails?> GetByReferenceAsync(string paymentReference, CancellationToken cancellationToken = default)
         => inner.GetByReferenceAsync(paymentReference, cancellationToken);
+
+    private async Task<Guid> GetCustomerIdAsync(Guid paymentId, CancellationToken cancellationToken)
+        => payments is null ? Guid.Empty : (await payments.GetPaymentAsync(paymentId, cancellationToken))?.CustomerId ?? Guid.Empty;
 }
 
 /// <summary>
@@ -57,7 +77,7 @@ public static class PaymentEventMapper
     public static PaymentOutcomeKind? KindFor(PaymentState state) => state switch
     {
         PaymentState.Completed => PaymentOutcomeKind.Completed,
-        PaymentState.Failed or PaymentState.Refunded => PaymentOutcomeKind.Failed,
+        PaymentState.Failed or PaymentState.Rejected or PaymentState.Refunded => PaymentOutcomeKind.Failed,
         PaymentState.Unknown or PaymentState.SentToBiller => PaymentOutcomeKind.Processing,
         _ => null
     };

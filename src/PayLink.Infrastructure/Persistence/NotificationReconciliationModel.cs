@@ -18,6 +18,7 @@ internal static class NotificationReconciliationModel
             e.Property(x => x.Recipient).HasMaxLength(200).IsRequired();
             e.Property(x => x.Content).HasMaxLength(500).IsRequired();
             e.Property(x => x.Status).HasConversion<string>().HasMaxLength(15);
+            e.Property(x => x.IsRead).HasDefaultValue(false).IsRequired();
             e.Property(x => x.LastError).HasMaxLength(300);
             e.HasIndex(x => new { x.PaymentReference, x.EventKind, x.Channel }).IsUnique();
             e.HasIndex(x => new { x.CustomerId, x.CreatedAt });

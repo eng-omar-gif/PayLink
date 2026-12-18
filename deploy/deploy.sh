@@ -1,7 +1,7 @@
 set -u
 
 NEW_TAG="${1:?Usage: deploy.sh <image-tag>}"
-HEALTH_URL="${HEALTH_URL:-http://localhost:8080/health}"
+HEALTH_URL="${HEALTH_URL:-http://localhost:8080/health/ready}"
 TRIES="${HEALTH_TRIES:-30}"
 WAIT="${HEALTH_WAIT:-5}"
 COMPOSE="docker compose -f compose.deploy.yaml"

@@ -1,0 +1,260 @@
+<!DOCTYPE html><html lang="en" dir="ltr"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sahl — Notifications</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="d6a26bc247e2311c===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'success': '#15803D',
+        'on-success': '#FFFFFF',
+        'success-container': '#DCFCE7',
+        'on-success-container': '#14532D',
+        'warning': '#B45309',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FEF3C7',
+        'on-warning-container': '#78350F',
+        'info': '#0369A1',
+        'on-info': '#FFFFFF',
+        'info-container': '#E0F2FE',
+        'on-info-container': '#0C4A6E',
+        'light-primary': '#006161',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#0D7C7B',
+        'light-on-primary-container': '#FFFFFF',
+        'light-primary-tint': '#E6F4F3',
+        'light-on-primary-tint': '#003736',
+        'light-secondary': '#7B5800',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#FDBB24',
+        'light-on-secondary-container': '#3B2800',
+        'light-tertiary': '#854524',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#FFDBCC',
+        'light-on-tertiary-container': '#552002',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#690005',
+        'light-background': '#FBF9F4',
+        'light-on-background': '#1B1C19',
+        'light-surface': '#FBF9F4',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F5F3EE',
+        'light-surface-container': '#F0EEE9',
+        'light-surface-container-high': '#EAE8E3',
+        'light-surface-container-highest': '#E4E2DD',
+        'light-on-surface': '#1B1C19',
+        'light-surface-variant': '#D9E5E4',
+        'light-on-surface-variant': '#3E4948',
+        'light-outline': '#6E7979',
+        'light-outline-variant': '#BDC9C8',
+        'dark-primary': '#7BD5D4',
+        'dark-on-primary': '#003736',
+        'dark-primary-container': '#0D7C7B',
+        'dark-on-primary-container': '#FFFFFF',
+        'dark-primary-tint': '#003736',
+        'dark-on-primary-tint': '#98F2F0',
+        'dark-secondary': '#FFC241',
+        'dark-on-secondary': '#412D00',
+        'dark-secondary-container': '#E4A600',
+        'dark-on-secondary-container': '#271900',
+        'dark-tertiary': '#FFB693',
+        'dark-on-tertiary': '#552002',
+        'dark-tertiary-container': '#713615',
+        'dark-on-tertiary-container': '#FFDBCC',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#131411',
+        'dark-on-background': '#E4E2DD',
+        'dark-surface': '#131411',
+        'dark-surface-container-lowest': '#0E0E0C',
+        'dark-surface-container-low': '#1B1C19',
+        'dark-surface-container': '#1F201D',
+        'dark-surface-container-high': '#2A2A27',
+        'dark-surface-container-highest': '#343532',
+        'dark-on-surface': '#E4E2DD',
+        'dark-surface-variant': '#3E4948',
+        'dark-on-surface-variant': '#BDC9C8',
+        'dark-outline': '#879392',
+        'dark-outline-variant': '#3E4948',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '10px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '40px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Wix Madefor Display"', 'sans-serif'],
+        'headline': ['"Wix Madefor Display"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '48px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['30px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['15px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['13px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0.2px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&amp;family=Wix+Madefor+Display:wght@600;700&amp;family=Instrument+Sans:wght@400;500;600;700&amp;family=Source+Code+Pro:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    html[dir="rtl"] body { font-family: 'Cairo', 'Instrument Sans', sans-serif; }
+  </style>
+</head>
+<body class="bg-light-background text-light-on-background font-body antialiased">
+  <div class="min-h-screen flex flex-col md:flex-row">
+    <aside class="hidden md:flex md:w-[260px] md:shrink-0 min-h-screen flex-col justify-between bg-light-surface-container-lowest border-e border-light-outline-variant p-gutter-md">
+      <div class="flex flex-col gap-gutter-lg">
+        <a href="../overview/Overview.html" class="flex items-center gap-2.5 px-2 py-1">
+          <svg width="34" height="34" viewBox="0 0 36 36" fill="none" aria-hidden="true"><rect width="36" height="36" rx="10" fill="#006161"></rect><path d="M10 19.5C10 15.9 12.9 13 16.5 13H24C24 16.6 21.1 19.5 17.5 19.5H10Z" fill="#FDBB24"></path><path d="M12 23C12 20.8 13.8 19 16 19H26C26 21.2 24.2 23 22 23H12Z" fill="#FFFFFF"></path></svg>
+          <div class="flex items-baseline gap-1.5"><span class="font-headline text-headline-md text-light-primary">Sahl</span><span class="font-body text-label-md text-light-on-surface-variant">سهل</span></div>
+        </a>
+        <nav aria-label="Main navigation" class="flex flex-col gap-1">
+          <a href="../overview/Overview.html" class="flex items-center gap-3 min-h-[44px] px-3 py-2 rounded-md text-light-on-surface-variant hover:bg-light-surface-container-low font-label text-label-lg"><span class="material-symbols-outlined text-[20px]">home</span><span>Overview</span></a>
+          <a href="../my-wallet/MyWallet.html" class="flex items-center gap-3 min-h-[44px] px-3 py-2 rounded-md text-light-on-surface-variant hover:bg-light-surface-container-low font-label text-label-lg"><span class="material-symbols-outlined text-[20px]">account_balance_wallet</span><span>My Wallet</span></a>
+          <a href="../pay-bills/PayBills.html" class="flex items-center gap-3 min-h-[44px] px-3 py-2 rounded-md text-light-on-surface-variant hover:bg-light-surface-container-low font-label text-label-lg"><span class="material-symbols-outlined text-[20px]">receipt_long</span><span>Pay Bills</span></a>
+          <a href="../transfers/Transfers.html" class="flex items-center gap-3 min-h-[44px] px-3 py-2 rounded-md text-light-on-surface-variant hover:bg-light-surface-container-low font-label text-label-lg"><span class="material-symbols-outlined text-[20px]">send_money</span><span>Transfers</span></a>
+          <a href="../transactions/Transactions.html" class="flex items-center gap-3 min-h-[44px] px-3 py-2 rounded-md text-light-on-surface-variant hover:bg-light-surface-container-low font-label text-label-lg"><span class="material-symbols-outlined text-[20px]">history</span><span>Transactions</span></a>
+          <a href="../notifications/Notifications.html" aria-current="page" class="flex items-center justify-between min-h-[44px] px-3 py-2 rounded-md bg-light-primary-tint text-light-on-primary-tint font-label text-label-lg"><span class="flex items-center gap-3"><span class="material-symbols-outlined text-[20px]" style="font-variation-settings: &#39;FILL&#39; 1;">notifications</span><span>Notifications</span></span><span id="sidebarBadge" class="inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full bg-light-secondary-container text-light-on-secondary-container font-label text-label-sm">3</span></a>
+          <a href="../help-support/HelpSupport.html" class="flex items-center gap-3 min-h-[44px] px-3 py-2 rounded-md text-light-on-surface-variant hover:bg-light-surface-container-low font-label text-label-lg"><span class="material-symbols-outlined text-[20px]">help</span><span>Help &amp; Support</span></a>
+          <a href="../profile-settings/ProfileSettings.html" class="flex items-center gap-3 min-h-[44px] px-3 py-2 rounded-md text-light-on-surface-variant hover:bg-light-surface-container-low font-label text-label-lg"><span class="material-symbols-outlined text-[20px]">settings</span><span>Settings</span></a>
+        </nav>
+      </div>
+      <div class="rounded-lg bg-light-surface-container-low p-3 flex flex-col gap-1">
+        <span class="font-label text-label-sm text-light-on-surface-variant">Demo Mode • Sample Data</span>
+        <span class="font-mono text-mono-md text-light-on-surface">SAHL-••••-4821</span>
+      </div>
+    </aside>
+
+    <div class="flex-1 flex flex-col min-w-0 pb-20 md:pb-0">
+      <header class="sticky top-0 z-20 bg-light-surface-container-lowest border-b border-light-outline-variant px-gutter-md md:px-gutter-lg h-16 flex items-center justify-between gap-4">
+        <h1 class="font-headline text-headline-md text-light-on-surface">Notifications</h1>
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="toggleLanguage()" class="inline-flex items-center gap-1 min-h-[40px] px-2.5 rounded-md border border-light-outline-variant font-label text-label-md"><span class="material-symbols-outlined text-[18px]">translate</span><span id="langLabel">العربية</span></button>
+          <a href="../profile-settings/ProfileSettings.html" class="inline-flex items-center gap-2 min-h-[40px] ps-1.5 pe-2.5 rounded-full border border-light-outline-variant"><span class="w-8 h-8 rounded-full bg-light-primary text-light-on-primary font-label text-label-md flex items-center justify-center">NE</span><span class="hidden sm:inline font-label text-label-md">Nadia El-Masry</span></a>
+        </div>
+      </header>
+
+      <main class="w-full max-w-[900px] mx-auto p-gutter-md md:p-gutter-lg flex flex-col gap-gutter-md">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <p class="font-body text-body-md text-light-on-surface-variant">Demo alerts and activity updates.</p>
+          <div class="flex gap-2">
+            <button type="button" onclick="markAllRead()" class="min-h-[40px] px-4 rounded-md bg-light-primary text-light-on-primary font-label text-label-md">Mark All as Read</button>
+            <button type="button" onclick="toggleEmptyNotifs()" class="min-h-[40px] px-4 rounded-md border border-light-outline-variant font-label text-label-md">Toggle Empty State</button>
+          </div>
+        </div>
+
+        <section id="notifList" class="flex flex-col gap-3"></section>
+
+        <section id="notifEmpty" class="hidden rounded-xl bg-light-surface-container-lowest border border-light-outline-variant p-gutter-xl text-center flex flex-col items-center gap-2">
+          <span class="material-symbols-outlined text-[36px] text-light-outline">notifications_off</span>
+          <h2 class="font-headline text-headline-md">You’re all caught up</h2>
+          <p class="font-body text-body-md text-light-on-surface-variant">New bill reminders and transfer updates will appear here.</p>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script>
+    const notifs = [
+      { id: 1, title: "Cairo Electricity bill paid (Demo)", desc: "EGP 320.00 was paid to Cairo Electricity. Ref: SAHL-BILL-77412.", time: "Today, 10:15 AM", unread: true, href: "../transactions/Transactions.html" },
+      { id: 2, title: "WE Home Internet reminder", desc: "Your demo internet bill of EGP 265.00 is due in 3 days.", time: "Today, 9:00 AM", unread: true, href: "../pay-bills/PayBills.html" },
+      { id: 3, title: "Transfer received from Karim Mansour", desc: "You received +EGP 500.00 in your Sahl demo wallet.", time: "Yesterday, 6:40 PM", unread: true, href: "../transfers/Transfers.html" },
+      { id: 4, title: "Wallet top-up completed", desc: "EGP 2,000.00 added via Demo Card ••1194.", time: "Nov 22, 2026", unread: false, href: "../my-wallet/MyWallet.html" }
+    ];
+    function renderNotifs() {
+      const box = document.getElementById("notifList");
+      box.innerHTML = "";
+      let unreadCount = 0;
+      notifs.forEach(n => {
+        if (n.unread) unreadCount++;
+        const row = document.createElement("div");
+        row.className = "rounded-xl border p-gutter-md flex flex-col sm:flex-row sm:items-center justify-between gap-3 " +
+          (n.unread ? "bg-light-primary-tint/35 border-light-primary" : "bg-light-surface-container-lowest border-light-outline-variant");
+        row.innerHTML = `
+          <a href="${n.href}" class="flex-1 flex flex-col gap-1">
+            <div class="flex items-center gap-2">
+              ${n.unread ? '<span class="w-2.5 h-2.5 rounded-full bg-light-secondary-container shrink-0"></span>' : ''}
+              <h2 class="font-title text-title-md text-light-on-surface">${n.title}</h2>
+            </div>
+            <p class="font-body text-body-md text-light-on-surface-variant text-pretty">${n.desc}</p>
+            <span class="font-label text-label-sm text-light-on-surface-variant">${n.time}</span>
+          </a>
+          ${n.unread ? `<button type="button" onclick="markRead(${n.id})" class="self-start sm:self-center min-h-[36px] px-3 rounded-md border border-light-outline-variant bg-light-surface-container-lowest font-label text-label-sm">Mark as read</button>` : '<span class="font-label text-label-sm text-light-on-surface-variant">Read</span>'}
+        `;
+        box.appendChild(row);
+      });
+      const b = document.getElementById("sidebarBadge");
+      b.textContent = unreadCount;
+      b.classList.toggle("hidden", unreadCount === 0);
+    }
+    function markRead(id) { const n = notifs.find(x => x.id === id); if (n) n.unread = false; renderNotifs(); }
+    function markAllRead() { notifs.forEach(n => n.unread = false); renderNotifs(); }
+    function toggleEmptyNotifs() {
+      document.getElementById("notifList").classList.toggle("hidden");
+      document.getElementById("notifEmpty").classList.toggle("hidden");
+    }
+    renderNotifs();
+    let currentLang = "en";
+    try { currentLang = localStorage.getItem("sahl_lang") || "en"; } catch(e) {}
+    function applyLang(l) {
+      currentLang = l; try { localStorage.setItem("sahl_lang", l); } catch(e) {}
+      document.documentElement.lang = l; document.documentElement.dir = l === "ar" ? "rtl" : "ltr";
+      document.getElementById("langLabel").textContent = l === "ar" ? "English" : "العربية";
+    }
+    function toggleLanguage() { applyLang(currentLang === "en" ? "ar" : "en"); }
+    applyLang(currentLang);
+  </script>
+
+
+</body></html>

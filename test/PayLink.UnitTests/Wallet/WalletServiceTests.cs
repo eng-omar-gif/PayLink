@@ -14,7 +14,7 @@ public sealed class WalletServiceTests
 
     public WalletServiceTests()
     {
-        _service = new(_store, _store, _store, _store, _store, TimeProvider.System);
+        _service = new(_store, _store, _store, _store, _store, _store, TimeProvider.System);
         var customer = new PayLink.Domain.Accounts.Customer(_customerId, "wallet@example.com", "Wallet", DateTimeOffset.UtcNow);
         var wallet = new PayLink.Domain.Wallet.Wallet(Guid.NewGuid(), _customerId, DateTimeOffset.UtcNow);
         _store.AddCustomer(customer); _store.AddWallet(wallet);

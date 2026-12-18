@@ -8,12 +8,13 @@ using PayLink.Application.Fees;
 using PayLink.Application.Integrations;
 using PayLink.Application.Persistence;
 using PayLink.Application.Wallet;
+using PayLink.Application.Notifications;
 using PayLink.Domain.Accounts;
 using PayLink.Domain.Payments;
-using PayLink.Application.Notifications;
+using PayLink.Domain.Wallet;
 namespace PayLink.Application.Payments;
 
-/// <summary>Coordinates inquiry, quote acceptance, wallet reservation and biller payment outcomes.</summary>
+/// <summary>Coordinates inquiry, quote acceptance, wallet reservation and administrator bill-payment decisions.</summary>
 public sealed class PaymentService(
     IAccountRepository accounts,
     IBillerCatalogService catalog,
@@ -21,10 +22,9 @@ public sealed class PaymentService(
     IFeeService fees,
     IFraudCheckService fraud,
     IPaymentRepository payments,
+    IFundHoldRepository holds,
     IWalletService wallets,
-    PaymentProcessingSettings processingSettings,
-    TimeProvider timeProvider,
-    INotificationService notifications) : IPaymentService, ITopUpNetPaymentOutcomeHandler
+    TimeProvider timeProvider) : IPaymentService, ITopUpNetPaymentOutcomeHandler
 {
     private const string Operation = "BillPayment";
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
@@ -113,10 +113,6 @@ public sealed class PaymentService(
         var activeService = await catalog.ValidateNewOperationAsync(quote.BillerCode, quote.ServiceCode, quoteInputs, cancellationToken);
         if (!activeService.Succeeded)
             return OperationResult<PaymentResult>.Failure(activeService.ErrorCode!, activeService.Error!);
-        var adapter = adapters.Find(quote.AdapterKey);
-        if (adapter is null)
-            return OperationResult<PaymentResult>.Failure("adapter_unavailable", "The biller integration is not available; no money was held.");
-
         var reference = $"PL-{Guid.NewGuid():N}";
         var (from, to) = CairoDay(now);
         var exposure = await payments.GetDailyPrincipalExposureAsync(request.CustomerId, from, to, cancellationToken);
@@ -147,6 +143,7 @@ public sealed class PaymentService(
             return OperationResult<PaymentResult>.Success(Map(payment));
         }
 
+        // Reserve the quoted total while the request waits for the administrator, who acts as the biller.
         var hold = await wallets.PlaceHoldAsync(new(request.CustomerId, reference, quote.TotalAmount, request.CustomerId), cancellationToken);
         if (!hold.Succeeded)
         {
@@ -157,47 +154,135 @@ public sealed class PaymentService(
         }
 
         payment.TransitionTo(PaymentState.FundsHeld, timeProvider.GetUtcNow(), walletHoldReference: reference);
-        payment.TransitionTo(PaymentState.SentToBiller, timeProvider.GetUtcNow());
-        await payments.SaveChangesAsync(cancellationToken);
-        IReadOnlyDictionary<string, string> inputs;
-        try { inputs = JsonSerializer.Deserialize<Dictionary<string, string>>(quote.CustomerInputsJson, JsonOptions) ?? new(); }
-        catch (JsonException) { return await MarkUnknownAsync(payment, idempotency, "saved_inputs_unavailable", cancellationToken); }
-
-        var billerCallStartedAt = timeProvider.GetUtcNow();
-        BillerPaymentResult outcome;
-        try { outcome = await adapter.PayAsync(new(quote.ServiceCode, reference, quote.PrincipalAmount, inputs), cancellationToken); }
-        catch (Exception exception) when (exception is not OperationCanceledException)
-        {
-            outcome = new(BillerPaymentOutcome.Unknown, "adapter_error", "Payment status is being checked.");
-        }
-        if (outcome.Outcome == BillerPaymentOutcome.Success)
-        {
-            var captured = await wallets.CaptureHoldAsync(request.CustomerId, reference, request.CustomerId, cancellationToken);
-            if (!captured.Succeeded) return await MarkUnknownAsync(payment, idempotency, "capture_pending", cancellationToken);
-            payment.TransitionTo(PaymentState.Completed, timeProvider.GetUtcNow(), billerTransactionReference: outcome.BillerTransactionReference);
-            return await RecordFinalAsync(payment, idempotency, IdempotencyStatus.Completed, cancellationToken);
-        }
-        if (outcome.Outcome == BillerPaymentOutcome.Failed)
-            return await FailAndReleaseAsync(payment, idempotency, outcome, cancellationToken);
-        if (outcome.Outcome == BillerPaymentOutcome.Unknown)
-            return await MarkUnknownAsync(payment, idempotency, outcome.CustomerMessage ?? outcome.ReasonCode, cancellationToken);
-
-        // TopUpNet accepted is not completion. Respect the ten-second final-answer deadline.
-        var remaining = processingSettings.BillerTimeout - (timeProvider.GetUtcNow() - billerCallStartedAt);
-        if (remaining > TimeSpan.Zero) await Task.Delay(remaining, cancellationToken);
-        await payments.ReloadPaymentAsync(payment, cancellationToken);
-        if (payment.Status != PaymentState.SentToBiller)
-            return OperationResult<PaymentResult>.Success(Map(payment));
-        payment.TransitionTo(PaymentState.Unknown, timeProvider.GetUtcNow(), "biller_confirmation_timeout");
         idempotency.RecordResult(JsonSerializer.Serialize(Map(payment), JsonOptions), IdempotencyStatus.Processing, payment.UpdatedAt);
         await payments.SaveChangesAsync(cancellationToken);
+        return OperationResult<PaymentResult>.Success(Map(payment));
+    }
+
+    public async Task<OperationResult<PaymentResult>> ApprovePaymentAsync(string paymentReference, Guid administratorId, CancellationToken cancellationToken = default)
+    {
+        if (administratorId == Guid.Empty || string.IsNullOrWhiteSpace(paymentReference))
+            return OperationResult<PaymentResult>.Failure("invalid_request", "An administrator and payment reference are required.");
+
+        var payment = await payments.GetByReferenceAsync(paymentReference, cancellationToken);
+        if (payment is null) return OperationResult<PaymentResult>.Failure("payment_not_found", "Payment was not found.");
+        if (payment.Status == PaymentState.Initiated)
+        {
+            var hold = await holds.GetByPaymentReferenceAsync(payment.Reference, cancellationToken);
+            if (hold?.Status != HoldStatus.Active)
+                return OperationResult<PaymentResult>.Failure("payment_hold_not_active", "This payment has no active wallet hold to approve.");
+            payment.TransitionTo(PaymentState.FundsHeld, timeProvider.GetUtcNow(), "active_hold_recovered_for_admin_review", walletHoldReference: payment.Reference);
+            try { await payments.SaveChangesAsync(cancellationToken); }
+            catch (PaymentConcurrencyException)
+            {
+                return OperationResult<PaymentResult>.Failure("payment_decision_conflict", "This payment changed while the active hold was being recovered. Refresh the request list.");
+            }
+        }
+        var isRetryingApproval = payment.Status == PaymentState.SentToBiller
+            && payment.History.LastOrDefault()?.Reason?.StartsWith("admin_approval_accepted_by:", StringComparison.Ordinal) == true;
+        if (payment.Status != PaymentState.FundsHeld && !isRetryingApproval)
+            return OperationResult<PaymentResult>.Failure("payment_not_awaiting_approval", "This payment is no longer awaiting administrator approval.");
+
+        var idempotency = payment.IdempotencyKey is null ? null
+            : await payments.GetIdempotencyAsync(payment.CustomerId, Operation, payment.IdempotencyKey, cancellationToken);
+        if (idempotency is null)
+            return OperationResult<PaymentResult>.Failure("payment_record_incomplete", "The payment's idempotency record is missing; no funds were captured.");
+
+        if (payment.Status == PaymentState.FundsHeld)
+        {
+            payment.TransitionTo(PaymentState.SentToBiller, timeProvider.GetUtcNow(), $"admin_approval_accepted_by:{administratorId}");
+            try { await payments.SaveChangesAsync(cancellationToken); }
+            catch (PaymentConcurrencyException)
+            {
+                var current = await payments.GetPersistedByReferenceAsync(payment.Reference, cancellationToken);
+                return OperationResult<PaymentResult>.Failure("payment_decision_conflict",
+                    current is null ? "Payment no longer exists." : $"Payment is now {current.Status}; it was not captured twice.");
+            }
+        }
+
+        var captured = await wallets.CaptureHoldAsync(payment.CustomerId, payment.Reference, administratorId, cancellationToken);
+        if (!captured.Succeeded)
+            return OperationResult<PaymentResult>.Failure("payment_capture_pending", "Approval is recorded, but the held funds could not be captured yet. Retry this approval to complete it.");
+
+        payment.TransitionTo(PaymentState.Completed, timeProvider.GetUtcNow(), "admin_approval_completed");
+        idempotency.RecordResult(JsonSerializer.Serialize(Map(payment), JsonOptions), IdempotencyStatus.Completed, payment.UpdatedAt);
+        try { await payments.SaveChangesAsync(cancellationToken); }
+        catch (PaymentConcurrencyException)
+        {
+            var current = await payments.GetPersistedByReferenceAsync(payment.Reference, cancellationToken);
+            if (current?.Status == PaymentState.Completed)
+                return OperationResult<PaymentResult>.Success(Map(current));
+            return OperationResult<PaymentResult>.Failure("payment_decision_conflict", "Funds were captured, but payment completion needs reconciliation. Do not resubmit this payment.");
+        }
+        return OperationResult<PaymentResult>.Success(Map(payment));
+    }
+
+    public async Task<OperationResult<PaymentResult>> RejectPaymentAsync(string paymentReference, Guid administratorId, string reason, CancellationToken cancellationToken = default)
+    {
+        if (administratorId == Guid.Empty || string.IsNullOrWhiteSpace(paymentReference) || string.IsNullOrWhiteSpace(reason))
+            return OperationResult<PaymentResult>.Failure("invalid_request", "An administrator, payment reference and rejection reason are required.");
+        var normalizedReason = reason.Trim();
+        if (normalizedReason.Length > 200)
+            return OperationResult<PaymentResult>.Failure("invalid_request", "Rejection reason must be 200 characters or fewer.");
+
+        var payment = await payments.GetByReferenceAsync(paymentReference, cancellationToken);
+        if (payment is null) return OperationResult<PaymentResult>.Failure("payment_not_found", "Payment was not found.");
+        if (payment.Status == PaymentState.Initiated)
+        {
+            var hold = await holds.GetByPaymentReferenceAsync(payment.Reference, cancellationToken);
+            if (hold?.Status != HoldStatus.Active)
+                return OperationResult<PaymentResult>.Failure("payment_hold_not_active", "This payment has no active wallet hold to release.");
+            payment.TransitionTo(PaymentState.FundsHeld, timeProvider.GetUtcNow(), "active_hold_recovered_for_admin_review", walletHoldReference: payment.Reference);
+            try { await payments.SaveChangesAsync(cancellationToken); }
+            catch (PaymentConcurrencyException)
+            {
+                return OperationResult<PaymentResult>.Failure("payment_decision_conflict", "This payment changed while the active hold was being recovered. Refresh the request list.");
+            }
+        }
+        var isRetryingRejection = payment.Status == PaymentState.Failed
+            && payment.FailureReason?.StartsWith("admin_rejected_by:", StringComparison.Ordinal) == true;
+        if (payment.Status != PaymentState.FundsHeld && !isRetryingRejection)
+            return OperationResult<PaymentResult>.Failure("payment_not_awaiting_approval", "This payment is no longer awaiting administrator approval.");
+
+        var idempotency = payment.IdempotencyKey is null ? null
+            : await payments.GetIdempotencyAsync(payment.CustomerId, Operation, payment.IdempotencyKey, cancellationToken);
+        if (idempotency is null)
+            return OperationResult<PaymentResult>.Failure("payment_record_incomplete", "The payment's idempotency record is missing; its hold was not released.");
+
+        if (payment.Status == PaymentState.FundsHeld)
+        {
+            payment.TransitionTo(PaymentState.Failed, timeProvider.GetUtcNow(), $"admin_rejected_by:{administratorId}: {normalizedReason}");
+            idempotency.RecordResult(JsonSerializer.Serialize(Map(payment), JsonOptions), IdempotencyStatus.Failed, payment.UpdatedAt);
+            try { await payments.SaveChangesAsync(cancellationToken); }
+            catch (PaymentConcurrencyException)
+            {
+                var current = await payments.GetPersistedByReferenceAsync(payment.Reference, cancellationToken);
+                return OperationResult<PaymentResult>.Failure("payment_decision_conflict",
+                    current is null ? "Payment no longer exists." : $"Payment is now {current.Status}; its hold was not released by this request.");
+            }
+        }
+
+        var released = await wallets.ReleaseHoldAsync(payment.CustomerId, payment.Reference, administratorId, cancellationToken);
+        if (!released.Succeeded)
+            return OperationResult<PaymentResult>.Failure("payment_release_pending", "The rejection is recorded. Funds remain held until release succeeds; retry this rejection to finish.");
+
+        payment.TransitionTo(PaymentState.Refunded, timeProvider.GetUtcNow(), "admin_rejection_refunded");
+        idempotency.RecordResult(JsonSerializer.Serialize(Map(payment), JsonOptions), IdempotencyStatus.Failed, payment.UpdatedAt);
+        try { await payments.SaveChangesAsync(cancellationToken); }
+        catch (PaymentConcurrencyException)
+        {
+            var current = await payments.GetPersistedByReferenceAsync(payment.Reference, cancellationToken);
+            if (current?.Status == PaymentState.Refunded)
+                return OperationResult<PaymentResult>.Success(Map(current));
+            return OperationResult<PaymentResult>.Failure("payment_decision_conflict", "Funds were released, but payment status needs reconciliation.");
+        }
         return OperationResult<PaymentResult>.Success(Map(payment));
     }
 
     public async Task<PaymentDetails?> GetByReferenceAsync(string paymentReference, CancellationToken cancellationToken = default)
     {
         var payment = await payments.GetByReferenceAsync(paymentReference, cancellationToken);
-        return payment is null ? null : new(Map(payment), payment.History.Select(x => new PaymentHistoryItem(x.From, x.To, x.ChangedAt, x.Reason)).ToArray());
+        return payment is null ? null : new(Map(payment), payment.History.Select(x => new PaymentHistoryItem(x.From, x.To, x.ChangedAt, x.Reason)).ToArray(), payment.CustomerId);
     }
 
     public async Task<PaymentOutcomeHandlingDisposition> ApplyFinalOutcomeOnceAsync(string paymentReference, BillerPaymentOutcome outcome, string? reasonCode, CancellationToken cancellationToken)

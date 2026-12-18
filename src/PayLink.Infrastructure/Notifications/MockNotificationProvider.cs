@@ -26,11 +26,12 @@ public sealed class MockNotificationProvider(NotificationChannel channel, MockNo
     {
         if (switches.IsDown(channel))
         {
-            logger.LogWarning("{Channel} provider is down; message to {Recipient} was not delivered.", channel, recipient);
+            logger.LogWarning("{Channel} mock provider is down; message was not delivered.", channel);
             return Task.FromResult(new NotificationSendResult(false, $"{channel} provider unavailable"));
         }
 
-        logger.LogInformation("{Channel} to {Recipient}: {Content}", channel, recipient, content);
+        // Do not log personal contact details or notification bodies, even in development.
+        logger.LogInformation("{Channel} mock notification accepted for simulated delivery.", channel);
         return Task.FromResult(new NotificationSendResult(true));
     }
 }

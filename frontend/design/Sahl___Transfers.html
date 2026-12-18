@@ -1,0 +1,340 @@
+<!DOCTYPE html><html lang="en" dir="ltr"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sahl — Transfers</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="d6a26bc247e2311c===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'success': '#15803D',
+        'on-success': '#FFFFFF',
+        'success-container': '#DCFCE7',
+        'on-success-container': '#14532D',
+        'warning': '#B45309',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FEF3C7',
+        'on-warning-container': '#78350F',
+        'info': '#0369A1',
+        'on-info': '#FFFFFF',
+        'info-container': '#E0F2FE',
+        'on-info-container': '#0C4A6E',
+        'light-primary': '#006161',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#0D7C7B',
+        'light-on-primary-container': '#FFFFFF',
+        'light-primary-tint': '#E6F4F3',
+        'light-on-primary-tint': '#003736',
+        'light-secondary': '#7B5800',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#FDBB24',
+        'light-on-secondary-container': '#3B2800',
+        'light-tertiary': '#854524',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#FFDBCC',
+        'light-on-tertiary-container': '#552002',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#690005',
+        'light-background': '#FBF9F4',
+        'light-on-background': '#1B1C19',
+        'light-surface': '#FBF9F4',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F5F3EE',
+        'light-surface-container': '#F0EEE9',
+        'light-surface-container-high': '#EAE8E3',
+        'light-surface-container-highest': '#E4E2DD',
+        'light-on-surface': '#1B1C19',
+        'light-surface-variant': '#D9E5E4',
+        'light-on-surface-variant': '#3E4948',
+        'light-outline': '#6E7979',
+        'light-outline-variant': '#BDC9C8',
+        'dark-primary': '#7BD5D4',
+        'dark-on-primary': '#003736',
+        'dark-primary-container': '#0D7C7B',
+        'dark-on-primary-container': '#FFFFFF',
+        'dark-primary-tint': '#003736',
+        'dark-on-primary-tint': '#98F2F0',
+        'dark-secondary': '#FFC241',
+        'dark-on-secondary': '#412D00',
+        'dark-secondary-container': '#E4A600',
+        'dark-on-secondary-container': '#271900',
+        'dark-tertiary': '#FFB693',
+        'dark-on-tertiary': '#552002',
+        'dark-tertiary-container': '#713615',
+        'dark-on-tertiary-container': '#FFDBCC',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#131411',
+        'dark-on-background': '#E4E2DD',
+        'dark-surface': '#131411',
+        'dark-surface-container-lowest': '#0E0E0C',
+        'dark-surface-container-low': '#1B1C19',
+        'dark-surface-container': '#1F201D',
+        'dark-surface-container-high': '#2A2A27',
+        'dark-surface-container-highest': '#343532',
+        'dark-on-surface': '#E4E2DD',
+        'dark-surface-variant': '#3E4948',
+        'dark-on-surface-variant': '#BDC9C8',
+        'dark-outline': '#879392',
+        'dark-outline-variant': '#3E4948',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '10px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '40px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Wix Madefor Display"', 'sans-serif'],
+        'headline': ['"Wix Madefor Display"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '48px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['30px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['15px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['13px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0.2px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&amp;family=Wix+Madefor+Display:wght@600;700&amp;family=Instrument+Sans:wght@400;500;600;700&amp;family=Source+Code+Pro:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    html[dir="rtl"] body { font-family: 'Cairo', 'Instrument Sans', sans-serif; }
+  </style>
+</head>
+<body class="bg-light-background text-light-on-background font-body antialiased">
+  <div class="min-h-screen flex flex-col md:flex-row">
+    <aside class="hidden md:flex md:w-[260px] md:shrink-0 min-h-screen flex-col justify-between bg-light-surface-container-lowest border-e border-light-outline-variant p-gutter-md">
+      <div class="flex flex-col gap-gutter-lg">
+        <a href="../overview/Overview.html" class="flex items-center gap-2.5 px-2 py-1">
+          <svg width="34" height="34" viewBox="0 0 36 36" fill="none" aria-hidden="true"><rect width="36" height="36" rx="10" fill="#006161"></rect><path d="M10 19.5C10 15.9 12.9 13 16.5 13H24C24 16.6 21.1 19.5 17.5 19.5H10Z" fill="#FDBB24"></path><path d="M12 23C12 20.8 13.8 19 16 19H26C26 21.2 24.2 23 22 23H12Z" fill="#FFFFFF"></path></svg>
+          <div class="flex items-baseline gap-1.5"><span class="font-headline text-headline-md text-light-primary">Sahl</span><span class="font-body text-label-md text-light-on-surface-variant">سهل</span></div>
+        </a>
+        <nav aria-label="Main navigation" class="flex flex-col gap-1">
+          <a href="../overview/Overview.html" class="flex items-center gap-3 min-h-[44px] px-3 py-2 rounded-md text-light-on-surface-variant hover:bg-light-surface-container-low font-label text-label-lg"><span class="material-symbols-outlined text-[20px]">home</span><span>Overview</span></a>
+          <a href="../my-wallet/MyWallet.html" class="flex items-center gap-3 min-h-[44px] px-3 py-2 rounded-md text-light-on-surface-variant hover:bg-light-surface-container-low font-label text-label-lg"><span class="material-symbols-outlined text-[20px]">account_balance_wallet</span><span>My Wallet</span></a>
+          <a href="../pay-bills/PayBills.html" class="flex items-center gap-3 min-h-[44px] px-3 py-2 rounded-md text-light-on-surface-variant hover:bg-light-surface-container-low font-label text-label-lg"><span class="material-symbols-outlined text-[20px]">receipt_long</span><span>Pay Bills</span></a>
+          <a href="../transfers/Transfers.html" aria-current="page" class="flex items-center gap-3 min-h-[44px] px-3 py-2 rounded-md bg-light-primary-tint text-light-on-primary-tint font-label text-label-lg"><span class="material-symbols-outlined text-[20px]" style="font-variation-settings: &#39;FILL&#39; 1;">send_money</span><span>Transfers</span></a>
+          <a href="../transactions/Transactions.html" class="flex items-center gap-3 min-h-[44px] px-3 py-2 rounded-md text-light-on-surface-variant hover:bg-light-surface-container-low font-label text-label-lg"><span class="material-symbols-outlined text-[20px]">history</span><span>Transactions</span></a>
+          <a href="../notifications/Notifications.html" class="flex items-center justify-between min-h-[44px] px-3 py-2 rounded-md text-light-on-surface-variant hover:bg-light-surface-container-low font-label text-label-lg"><span class="flex items-center gap-3"><span class="material-symbols-outlined text-[20px]">notifications</span><span>Notifications</span></span><span class="inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full bg-light-secondary-container text-light-on-secondary-container font-label text-label-sm">3</span></a>
+          <a href="../help-support/HelpSupport.html" class="flex items-center gap-3 min-h-[44px] px-3 py-2 rounded-md text-light-on-surface-variant hover:bg-light-surface-container-low font-label text-label-lg"><span class="material-symbols-outlined text-[20px]">help</span><span>Help &amp; Support</span></a>
+          <a href="../profile-settings/ProfileSettings.html" class="flex items-center gap-3 min-h-[44px] px-3 py-2 rounded-md text-light-on-surface-variant hover:bg-light-surface-container-low font-label text-label-lg"><span class="material-symbols-outlined text-[20px]">settings</span><span>Settings</span></a>
+        </nav>
+      </div>
+      <div class="rounded-lg bg-light-surface-container-low p-3 flex flex-col gap-1">
+        <span class="font-label text-label-sm text-light-on-surface-variant">Demo Mode • Sample Data</span>
+        <span class="font-mono text-mono-md text-light-on-surface">SAHL-••••-4821</span>
+      </div>
+    </aside>
+
+    <div class="flex-1 flex flex-col min-w-0 pb-20 md:pb-0">
+      <header class="sticky top-0 z-20 bg-light-surface-container-lowest border-b border-light-outline-variant px-gutter-md md:px-gutter-lg h-16 flex items-center justify-between gap-4">
+        <h1 class="font-headline text-headline-md text-light-on-surface">Transfers</h1>
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="toggleLanguage()" class="inline-flex items-center gap-1 min-h-[40px] px-2.5 rounded-md border border-light-outline-variant font-label text-label-md"><span class="material-symbols-outlined text-[18px]">translate</span><span id="langLabel">العربية</span></button>
+          <a href="../profile-settings/ProfileSettings.html" class="inline-flex items-center gap-2 min-h-[40px] ps-1.5 pe-2.5 rounded-full border border-light-outline-variant"><span class="w-8 h-8 rounded-full bg-light-primary text-light-on-primary font-label text-label-md flex items-center justify-center">NE</span><span class="hidden sm:inline font-label text-label-md">Nadia El-Masry</span></a>
+        </div>
+      </header>
+
+      <main class="w-full max-w-[1120px] mx-auto p-gutter-md md:p-gutter-lg grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-start">
+        <!-- Transfer Form -->
+        <section class="lg:col-span-7 rounded-xl bg-light-surface-container-lowest border border-light-outline-variant p-gutter-lg flex flex-col gap-gutter-md">
+          <div class="flex items-center justify-between">
+            <div>
+              <h2 class="font-headline text-headline-md text-light-on-surface">Send Money to a Sahl User</h2>
+              <p class="font-body text-body-md text-light-on-surface-variant">Available balance: <strong class="tabular-nums">EGP 4,850.00</strong> (Demo data)</p>
+            </div>
+          </div>
+
+          <div class="flex flex-col gap-2">
+            <span class="font-label text-label-md text-light-on-surface">Recent demo recipients</span>
+            <div class="flex flex-wrap gap-2">
+              <button type="button" onclick="pickRecipient(&#39;Karim Mansour (0109-•••-3321)&#39;)" class="inline-flex items-center gap-2 min-h-[40px] px-3 rounded-full border border-light-outline-variant hover:border-light-primary bg-light-surface-container-low font-label text-label-md">
+                <span class="w-6 h-6 rounded-full bg-light-primary text-light-on-primary text-label-sm flex items-center justify-center">KM</span>Karim Mansour
+              </button>
+              <button type="button" onclick="pickRecipient(&#39;Salma Hassan (0112-•••-8814)&#39;)" class="inline-flex items-center gap-2 min-h-[40px] px-3 rounded-full border border-light-outline-variant hover:border-light-primary bg-light-surface-container-low font-label text-label-md">
+                <span class="w-6 h-6 rounded-full bg-light-secondary-container text-light-on-secondary-container text-label-sm flex items-center justify-center">SH</span>Salma Hassan
+              </button>
+              <button type="button" onclick="pickRecipient(&#39;Tarek El-Sayed (0122-•••-4190)&#39;)" class="inline-flex items-center gap-2 min-h-[40px] px-3 rounded-full border border-light-outline-variant hover:border-light-primary bg-light-surface-container-low font-label text-label-md">
+                <span class="w-6 h-6 rounded-full bg-light-primary-tint text-light-on-primary-tint text-label-sm flex items-center justify-center">TE</span>Tarek El-Sayed
+              </button>
+            </div>
+          </div>
+
+          <form id="transferForm" onsubmit="reviewTransfer(event)" novalidate class="flex flex-col gap-gutter-md">
+            <label class="flex flex-col gap-1.5">
+              <span class="font-label text-label-md text-light-on-surface">Recipient mobile number or Sahl ID</span>
+              <input id="txRecipient" type="text" placeholder="e.g. 01098763321 or Karim Mansour" class="min-h-[44px] rounded-md border border-light-outline-variant px-3.5 py-2 font-body text-body-lg focus:border-light-primary focus:outline-none focus:ring-2 focus:ring-light-primary/25">
+              <span id="txRecipientErr" class="hidden font-label text-label-sm text-light-error" role="alert">Please select or enter a recipient.</span>
+            </label>
+
+            <label class="flex flex-col gap-1.5">
+              <span class="font-label text-label-md text-light-on-surface">Amount (EGP)</span>
+              <input id="txAmount" type="number" step="0.01" placeholder="e.g. 250.00" oninput="updateTxPreview()" class="min-h-[48px] rounded-md border border-light-outline-variant px-3.5 py-2 font-body text-body-lg tabular-nums focus:border-light-primary focus:outline-none focus:ring-2 focus:ring-light-primary/25">
+              <span id="txAmountErr" class="hidden font-label text-label-sm text-light-error" role="alert">Enter an amount between EGP 1.00 and EGP 4,850.00.</span>
+            </label>
+
+            <label class="flex flex-col gap-1.5">
+              <span class="font-label text-label-md text-light-on-surface">Note (optional)</span>
+              <input id="txNote" type="text" placeholder="e.g. Dinner split" class="min-h-[44px] rounded-md border border-light-outline-variant px-3.5 py-2 font-body text-body-lg focus:border-light-primary focus:outline-none focus:ring-2 focus:ring-light-primary/25">
+            </label>
+
+            <button type="submit" class="inline-flex items-center justify-center gap-2 min-h-[48px] rounded-md bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-light-primary-container">
+              <span class="material-symbols-outlined text-[20px]">send_money</span>
+              <span>Review Transfer</span>
+            </button>
+          </form>
+
+          <!-- Result View -->
+          <div id="txResultBox" class="hidden rounded-lg p-gutter-md flex flex-col gap-3">
+            <div class="flex items-center gap-2.5">
+              <span id="txResIcon" class="material-symbols-outlined text-[28px]">check_circle</span>
+              <div>
+                <h3 id="txResTitle" class="font-headline text-headline-md">Transfer Sent (Demo)</h3>
+                <p id="txResDesc" class="font-body text-body-md">Ref: SAHL-TRF-55219 • No real transfer occurred.</p>
+              </div>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <a href="../transactions/Transactions.html" class="inline-flex items-center justify-center min-h-[40px] px-4 rounded-md bg-light-primary text-light-on-primary font-label text-label-md">View Transaction</a>
+              <button type="button" onclick="resetTransfer()" class="min-h-[40px] px-4 rounded-md border border-light-outline-variant bg-light-surface-container-lowest font-label text-label-md">Start Another Transfer</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Review Summary Card -->
+        <aside class="lg:col-span-5 rounded-xl bg-light-surface-container-lowest border border-light-outline-variant p-gutter-lg flex flex-col gap-gutter-md">
+          <h3 class="font-title text-title-lg text-light-on-surface">Transfer Summary</h3>
+          <div class="rounded-md bg-light-surface-container-low p-gutter-md flex flex-col gap-2.5 font-body text-body-md">
+            <div class="flex justify-between"><span>Recipient (Demo)</span><span id="sumRec" class="font-label">—</span></div>
+            <div class="flex justify-between"><span>Amount</span><span id="sumAmt" class="font-label tabular-nums">EGP 0.00</span></div>
+            <div class="flex justify-between"><span>Transfer Fee</span><span class="font-label text-success tabular-nums">EGP 0.00 (Free)</span></div>
+            <div class="flex justify-between pt-2 border-t border-light-outline-variant font-title text-title-md"><span>Total Deducted</span><span id="sumTotal" class="tabular-nums">EGP 0.00</span></div>
+          </div>
+          <p class="font-body text-body-md text-light-on-surface-variant">Transfers between Sahl demo wallets are instant and fee-free.</p>
+        </aside>
+      </main>
+    </div>
+  </div>
+
+  <!-- Transfer Confirmation Dialog -->
+  <div id="txConfirmModal" class="hidden fixed inset-0 z-50 bg-light-on-surface/40 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="txConfirmTitle">
+    <div class="w-full max-w-md rounded-xl bg-light-surface-container-lowest border border-light-outline-variant p-gutter-lg flex flex-col gap-gutter-md">
+      <div class="flex items-center justify-between">
+        <h3 id="txConfirmTitle" class="font-headline text-headline-md">Confirm Transfer</h3>
+        <button type="button" onclick="closeTxConfirm()" aria-label="Close" class="w-9 h-9 inline-flex items-center justify-center rounded-md hover:bg-light-surface-container-low"><span class="material-symbols-outlined">close</span></button>
+      </div>
+      <p class="font-body text-body-md text-light-on-surface-variant">Please confirm you want to send this demo transfer.</p>
+      <div class="rounded-md bg-light-surface-container-low p-3.5 flex flex-col gap-1.5 font-body text-body-md">
+        <div class="flex justify-between"><span>To</span><span id="mRec" class="font-label"></span></div>
+        <div class="flex justify-between"><span>Total</span><span id="mTot" class="font-label tabular-nums"></span></div>
+      </div>
+      <div class="flex justify-end gap-2">
+        <button type="button" onclick="closeTxConfirm()" class="min-h-[44px] px-4 rounded-md border border-light-outline-variant font-label text-label-lg">Cancel</button>
+        <button id="txSendBtn" type="button" onclick="executeTransfer()" class="min-h-[44px] px-5 rounded-md bg-light-primary text-light-on-primary font-label text-label-lg">Confirm &amp; Send</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function pickRecipient(r) {
+      document.getElementById("txRecipient").value = r;
+      document.getElementById("sumRec").textContent = r;
+    }
+    function updateTxPreview() {
+      const v = parseFloat(document.getElementById("txAmount").value) || 0;
+      document.getElementById("sumAmt").textContent = "EGP " + v.toFixed(2);
+      document.getElementById("sumTotal").textContent = "EGP " + v.toFixed(2);
+      document.getElementById("sumRec").textContent = document.getElementById("txRecipient").value.trim() || "—";
+    }
+    function reviewTransfer(e) {
+      e.preventDefault();
+      const rec = document.getElementById("txRecipient").value.trim();
+      const amt = parseFloat(document.getElementById("txAmount").value);
+      const recOk = rec.length >= 3;
+      const amtOk = !isNaN(amt) && amt >= 1 && amt <= 4850;
+      document.getElementById("txRecipientErr").classList.toggle("hidden", recOk);
+      document.getElementById("txAmountErr").classList.toggle("hidden", amtOk);
+      if (!recOk || !amtOk) return;
+      document.getElementById("mRec").textContent = rec;
+      document.getElementById("mTot").textContent = "EGP " + amt.toFixed(2);
+      document.getElementById("txConfirmModal").classList.remove("hidden");
+    }
+    function closeTxConfirm() { document.getElementById("txConfirmModal").classList.add("hidden"); }
+    function executeTransfer() {
+      const btn = document.getElementById("txSendBtn");
+      btn.disabled = true; btn.textContent = "Sending...";
+      setTimeout(() => {
+        btn.disabled = false; btn.textContent = "Confirm & Send";
+        closeTxConfirm();
+        document.getElementById("transferForm").classList.add("hidden");
+        const box = document.getElementById("txResultBox");
+        box.classList.remove("hidden");
+        box.classList.add("bg-success-container", "text-on-success-container");
+      }, 600);
+    }
+    function resetTransfer() {
+      document.getElementById("txResultBox").classList.add("hidden");
+      document.getElementById("transferForm").classList.remove("hidden");
+    }
+    let currentLang = "en";
+    try { currentLang = localStorage.getItem("sahl_lang") || "en"; } catch(e) {}
+    function applyLang(l) {
+      currentLang = l; try { localStorage.setItem("sahl_lang", l); } catch(e) {}
+      document.documentElement.lang = l; document.documentElement.dir = l === "ar" ? "rtl" : "ltr";
+      document.getElementById("langLabel").textContent = l === "ar" ? "English" : "العربية";
+    }
+    function toggleLanguage() { applyLang(currentLang === "en" ? "ar" : "en"); }
+    applyLang(currentLang);
+  </script>
+
+
+</body></html>

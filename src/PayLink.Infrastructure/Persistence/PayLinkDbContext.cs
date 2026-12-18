@@ -5,6 +5,7 @@ using PayLink.Domain.Notifications;
 using PayLink.Domain.Payments;
 using PayLink.Domain.Reconciliation;
 using PayLink.Domain.Wallet;
+using PayLink.Domain.Support;
 using PayLink.Infrastructure.Integrations;
 
 namespace PayLink.Infrastructure.Persistence;
@@ -13,6 +14,7 @@ public sealed class PayLinkDbContext(DbContextOptions<PayLinkDbContext> options)
 {
     public DbSet<Customer> Customers => Set<Customer>();
     public DbSet<Wallet> Wallets => Set<Wallet>();
+    public DbSet<SupportTicket> SupportTickets => Set<SupportTicket>();
     public DbSet<LedgerEntry> LedgerEntries => Set<LedgerEntry>();
     public DbSet<FundHold> FundHolds => Set<FundHold>();
     public DbSet<AgentFundingConsent> AgentFundingConsents => Set<AgentFundingConsent>();
@@ -36,13 +38,28 @@ public sealed class PayLinkDbContext(DbContextOptions<PayLinkDbContext> options)
             e.Property(x => x.ContactIdentifier).HasMaxLength(200).IsRequired();
             e.HasIndex(x => x.ContactIdentifier).IsUnique();
             e.Property(x => x.DisplayName).HasMaxLength(120).IsRequired();
+            e.Property(x => x.PasswordHash).HasMaxLength(500);
+            e.Property(x => x.EmailAddress).HasMaxLength(254);
+            e.Property(x => x.PhoneNumber).HasMaxLength(32);
             e.Property(x => x.VerificationLevel).HasConversion<string>().HasMaxLength(20);
             e.Property(x => x.Status).HasConversion<string>().HasMaxLength(20);
             e.HasOne(x => x.Wallet).WithOne().HasForeignKey<Wallet>(x => x.CustomerId).OnDelete(DeleteBehavior.Restrict);
         });
+        modelBuilder.Entity<SupportTicket>(e =>
+        {
+            e.ToTable("SupportTickets"); e.HasKey(x => x.Id);
+            e.Property(x => x.Category).HasMaxLength(40).IsRequired();
+            e.Property(x => x.Subject).HasMaxLength(120).IsRequired();
+            e.Property(x => x.Message).HasMaxLength(4000).IsRequired();
+            e.Property(x => x.Status).HasConversion<string>().HasMaxLength(20).IsRequired();
+            e.HasIndex(x => new { x.CustomerId, x.CreatedAt });
+            e.HasOne<Customer>().WithMany().HasForeignKey(x => x.CustomerId).OnDelete(DeleteBehavior.Restrict);
+        });
         modelBuilder.Entity<Wallet>(e =>
         {
             e.ToTable("Wallets"); e.HasKey(x => x.Id);
+            e.Property(x => x.PublicIdentifier).HasColumnType("char(16)").HasMaxLength(16).IsFixedLength().IsUnicode(false).IsRequired();
+            e.HasIndex(x => x.PublicIdentifier).IsUnique();
             e.Property(x => x.Currency).HasMaxLength(3).IsFixedLength();
             e.Property(x => x.Revision).IsConcurrencyToken();
             e.HasIndex(x => x.CustomerId).IsUnique();
@@ -151,6 +168,8 @@ public sealed class PayLinkDbContext(DbContextOptions<PayLinkDbContext> options)
         modelBuilder.Entity<PaymentStateChange>(e =>
         {
             e.ToTable("PaymentStatusHistory"); e.HasKey(x => x.Id);
+            // The domain creates history IDs itself; EF must INSERT entries appended to an already tracked payment.
+            e.Property(x => x.Id).ValueGeneratedNever();
             e.Property(x => x.From).HasConversion<string>().HasMaxLength(20);
             e.Property(x => x.To).HasConversion<string>().HasMaxLength(20);
             e.Property(x => x.Reason).HasMaxLength(300);

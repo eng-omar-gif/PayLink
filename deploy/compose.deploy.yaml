@@ -4,7 +4,9 @@ services:
     restart: unless-stopped
     environment:
       ACCEPT_EULA: "Y"
-      MSSQL_PID: Developer
+      # Production requires a licensed edition. Supply Standard, Enterprise, or
+      # an edition covered by the operator's SQL Server license.
+      MSSQL_PID: ${MSSQL_PID:-Standard}
       MSSQL_SA_PASSWORD: ${DB_PASSWORD}
     volumes:
       - sqlserver_data:/var/opt/mssql
@@ -20,10 +22,14 @@ services:
     restart: unless-stopped
     environment:
       ASPNETCORE_URLS: http://+:8080
+      Frontend__AllowedOrigins__0: ${FRONTEND_ORIGIN:?Set FRONTEND_ORIGIN to the hosted Sahl frontend origin}
       ConnectionStrings__DefaultConnection: "Server=db,1433;Database=PayLink;User Id=sa;Password=${DB_PASSWORD};Encrypt=False;TrustServerCertificate=True"
+      Database__MigrateOnStartup: ${DATABASE_MIGRATE_ON_STARTUP:-false}
+      DataProtection__KeyPath: /var/lib/paylink/keys
       Reconciliation__SettlementFolder: /app/settlement-files
     volumes:
       - ./settlement-files:/app/settlement-files:ro
+      - paylink_keys:/var/lib/paylink/keys
     ports:
       - "8080:8080"
     depends_on:
@@ -32,3 +38,4 @@ services:
 
 volumes:
   sqlserver_data:
+  paylink_keys:

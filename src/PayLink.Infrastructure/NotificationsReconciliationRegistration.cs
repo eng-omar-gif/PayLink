@@ -23,13 +23,20 @@ public static class NotificationsReconciliationRegistration
     {
         // Notifications
         services.AddSingleton(new NotificationRetrySettings(
-            configuration.GetValue("Notifications:MaxAttempts", 3),
+            configuration.GetValue("Notifications:MaxAttempts", 4),
             TimeSpan.FromMilliseconds(configuration.GetValue("Notifications:RetryDelayMilliseconds", 500))));
         services.AddSingleton<NotificationRetryService>();
+        // The simulator is explicitly opt-in and never becomes a production provider.
+        // Until a real SMS/push adapter is configured, the notification service records
+        // an undelivered message instead of claiming that it reached a customer.
         services.AddSingleton<MockNotificationSwitches>();
-        foreach (var channel in Enum.GetValues<NotificationChannel>())
-            services.AddSingleton<INotificationProvider>(sp => new MockNotificationProvider(channel,
-                sp.GetRequiredService<MockNotificationSwitches>(), sp.GetRequiredService<ILogger<MockNotificationProvider>>()));
+        if (configuration.GetValue<bool>("Notifications:UseMockProviders")
+            && !string.Equals(configuration["ASPNETCORE_ENVIRONMENT"], "Production", StringComparison.OrdinalIgnoreCase))
+        {
+            foreach (var channel in Enum.GetValues<NotificationChannel>())
+                services.AddSingleton<INotificationProvider>(sp => new MockNotificationProvider(channel,
+                    sp.GetRequiredService<MockNotificationSwitches>(), sp.GetRequiredService<ILogger<MockNotificationProvider>>()));
+        }
         services.AddScoped<INotificationRepository, NotificationRepository>();
         services.AddScoped<INotificationService, NotificationService>();
         services.AddSingleton<PaymentEventBus>();
@@ -38,7 +45,8 @@ public static class NotificationsReconciliationRegistration
 
         // The payment module publishes events; PaymentService itself is not changed.
         services.AddScoped<IPaymentService>(sp => new EventPublishingPaymentService(
-            sp.GetRequiredService<PaymentService>(), sp.GetRequiredService<IPaymentEventPublisher>(), sp.GetRequiredService<TimeProvider>()));
+            sp.GetRequiredService<PaymentService>(), sp.GetRequiredService<IPaymentEventPublisher>(),
+            sp.GetRequiredService<TimeProvider>(), sp.GetRequiredService<IPaymentRepository>()));
         services.AddScoped<ITopUpNetPaymentOutcomeHandler>(sp => new EventPublishingOutcomeHandler(
             sp.GetRequiredService<PaymentService>(), sp.GetRequiredService<IPaymentRepository>(),
             sp.GetRequiredService<IPaymentEventPublisher>(), sp.GetRequiredService<TimeProvider>()));

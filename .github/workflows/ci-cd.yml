@@ -3,6 +3,7 @@ name: PayLink CI/CD
 on:
   push:
   pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -49,12 +50,31 @@ jobs:
           cat coverage/report/SummaryGithub.md >> "$GITHUB_STEP_SUMMARY"
           cat coverage/report/Summary.txt
 
+      - name: Enforce domain coverage threshold
+        if: success()
+        run: python3 scripts/check-domain-coverage.py
+
       - name: Upload coverage report
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: coverage-report
           path: coverage/report
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Build frontend for production
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run lint
+          npm test -- --watch=false
+          npm run build
 
   docker-build:
     name: docker-build
@@ -91,7 +111,7 @@ jobs:
 
   deploy:
     needs: docker-build
-    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     environment: production
 
@@ -143,4 +163,4 @@ jobs:
         if: steps.config.outputs.configured == 'true'
         env:
           DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
-        run: curl --fail --silent --show-error --retry 5 --retry-delay 5 "http://$DEPLOY_HOST:8080/health"
+        run: curl --fail --silent --show-error --retry 5 --retry-delay 5 "http://$DEPLOY_HOST:8080/health/ready"

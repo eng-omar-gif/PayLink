@@ -6,7 +6,7 @@ namespace PayLink.Api.Controllers;
 /// <summary>Accepts TopUpNet's final callback and delegates payment transitions to Payment Processing.</summary>
 [ApiController]
 [Route("api/biller-callbacks")]
-public sealed class BillerCallbackController(ITopUpNetCallbackService callbacks) : ControllerBase
+public sealed class BillerCallbackController(ITopUpNetCallbackService callbacks, IWebHostEnvironment environment) : ControllerBase
 {
     /// <summary>Receives one final TopUpNet success or failed callback.</summary>
     /// <param name="callback">Payment reference, final status, and optional refusal code.</param>
@@ -19,6 +19,10 @@ public sealed class BillerCallbackController(ITopUpNetCallbackService callbacks)
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status503ServiceUnavailable)]
     public async Task<ActionResult<TopUpNetCallbackResult>> ReceiveTopUpNet([FromBody] TopUpNetCallback callback, CancellationToken cancellationToken)
     {
+        // No provider signing/replay contract is configured yet. Never accept unauthenticated
+        // financial callbacks outside local development until that contract is implemented.
+        if (!environment.IsDevelopment()) return NotFound();
+
         var result = await callbacks.HandleAsync(callback, cancellationToken);
         return result.Disposition switch
         {

@@ -1,10 +1,13 @@
 using PayLink.Application.Common;
 using PayLink.Application.Persistence;
+using PayLink.Domain.Accounts;
 using PayLink.Domain.Wallet;
+using WalletEntity = PayLink.Domain.Wallet.Wallet;
 
 namespace PayLink.Application.Wallet;
 
 public sealed class WalletService(
+    IAccountRepository accounts,
     IWalletRepository wallets,
     ILedgerRepository ledger,
     IFundHoldRepository holds,
@@ -19,7 +22,7 @@ public sealed class WalletService(
         var wallet = await wallets.GetByCustomerAsync(customerId, cancellationToken);
         if (wallet is null) return null;
         var (available, held) = await ledger.GetBalancesAsync(wallet.Id, cancellationToken);
-        return new(wallet.Id, customerId, wallet.Currency, available + held, available, held);
+        return new(wallet.PublicIdentifier, customerId, wallet.Currency, available + held, available, held);
     }
     public async Task<decimal?> GetAvailableBalanceAsync(Guid customerId, CancellationToken cancellationToken = default)
         => (await GetWalletBalanceAsync(customerId, cancellationToken))?.AvailableBalance;
@@ -39,23 +42,132 @@ public sealed class WalletService(
     {
         if (!ValidFunding(request.Amount, request.Reference, request.ActorId, out var error))
             return Task.FromResult(OperationResult<LedgerEntryDto>.Failure("invalid_funding", error!));
-        if (!request.Confirmed) return Task.FromResult(OperationResult<LedgerEntryDto>.Failure("funding_not_confirmed", "Simulated card funding was not confirmed; the wallet was not credited."));
+        if (!request.Confirmed)
+        {
+            return Task.FromResult(OperationResult<LedgerEntryDto>.Failure(
+                "funding_not_confirmed",
+                "Simulated card funding was not confirmed; the wallet was not credited."));
+        }
         return CreditAsync(request.CustomerId, request.Amount, request.Reference, request.ActorId, "Confirmed simulated card funding", cancellationToken);
     }
 
     public async Task<OperationResult<LedgerEntryDto>> FundAgentCashAsync(AgentCashFundingRequest request, CancellationToken cancellationToken = default)
     {
-        if (!ValidFunding(request.Amount, request.Reference, request.AgentId, out var error)) return OperationResult<LedgerEntryDto>.Failure("invalid_funding", error!);
-        if (request.AgentId == Guid.Empty || string.IsNullOrWhiteSpace(request.ConsentReference)) return OperationResult<LedgerEntryDto>.Failure("authorization_required", "Agent identity and customer consent are required.");
+        if (!ValidFunding(request.Amount, request.Reference, request.AgentId, out var error))
+            return OperationResult<LedgerEntryDto>.Failure("invalid_funding", error!);
+        if (request.AgentId == Guid.Empty || string.IsNullOrWhiteSpace(request.ConsentReference))
+            return OperationResult<LedgerEntryDto>.Failure(
+                "authorization_required",
+                "Agent identity and customer consent are required.");
         if (!await agentAuthorizer.IsAuthorizedAsync(request.AgentId, request.CustomerId, request.ConsentReference, cancellationToken))
             return OperationResult<LedgerEntryDto>.Failure("unauthorized_agent", "The agent is not authorized by this customer.");
         return await CreditAsync(request.CustomerId, request.Amount, request.Reference, request.AgentId, "Authorized agent cash funding", cancellationToken);
     }
 
+    public async Task<OperationResult<WalletTransferDto>> SendTransferAsync(WalletTransferRequest request, CancellationToken cancellationToken = default)
+    {
+        var contact = request.RecipientContactIdentifier?.Trim().ToUpperInvariant();
+        if (request.SenderCustomerId == Guid.Empty || request.ActorId != request.SenderCustomerId)
+            return OperationResult<WalletTransferDto>.Failure("invalid_sender", "An authenticated sender is required.");
+        if (string.IsNullOrWhiteSpace(contact) || contact.Length > 200)
+            return OperationResult<WalletTransferDto>.Failure("invalid_recipient", "Enter the recipient's registered email or phone number.");
+        if (request.Amount <= 0m || decimal.Round(request.Amount, 2) != request.Amount)
+            return OperationResult<WalletTransferDto>.Failure("invalid_amount", "Transfer amount must be positive EGP with at most two decimal places.");
+        if (request.Note?.Length > 120)
+            return OperationResult<WalletTransferDto>.Failure("invalid_note", "Transfer note must be at most 120 characters.");
+        if (string.IsNullOrWhiteSpace(request.Reference) || request.Reference.Trim().Length > 100)
+            return OperationResult<WalletTransferDto>.Failure("invalid_reference", "A transfer reference is required.");
+
+        var recipient = await accounts.GetByContactAsync(contact, cancellationToken);
+        if (recipient is null || recipient.Status != AccountStatus.Active)
+            return OperationResult<WalletTransferDto>.Failure("recipient_not_found", "No active PayLink customer was found for that email or phone number.");
+        if (recipient.Id == request.SenderCustomerId)
+            return OperationResult<WalletTransferDto>.Failure("self_transfer", "You cannot transfer money to your own account.");
+
+        for (var attempt = 0; attempt < MaxConcurrencyAttempts; attempt++)
+        {
+            try
+            {
+                return await unitOfWork.ExecuteAsync(async ct =>
+                {
+                    var activeRecipient = await accounts.GetCustomerAsync(recipient.Id, ct);
+                    if (activeRecipient is null || activeRecipient.Status != AccountStatus.Active)
+                        return OperationResult<WalletTransferDto>.Failure("recipient_not_found", "The recipient account is not active.");
+
+                    WalletEntity? senderWallet;
+                    WalletEntity? recipientWallet;
+                    // Load both wallets in customer ID order so concurrent transfers use a consistent order.
+                    if (request.SenderCustomerId.CompareTo(recipient.Id) < 0)
+                    {
+                        senderWallet = await wallets.GetByCustomerAsync(request.SenderCustomerId, ct);
+                        recipientWallet = await wallets.GetByCustomerAsync(recipient.Id, ct);
+                    }
+                    else
+                    {
+                        recipientWallet = await wallets.GetByCustomerAsync(recipient.Id, ct);
+                        senderWallet = await wallets.GetByCustomerAsync(request.SenderCustomerId, ct);
+                    }
+                    if (senderWallet is null || recipientWallet is null)
+                        return OperationResult<WalletTransferDto>.Failure("wallet_not_found", "A sender or recipient wallet was not found.");
+
+                    var prior = await ledger.GetTransferEntriesByReferenceAsync(request.Reference.Trim(), ct);
+                    if (prior.Count > 0)
+                        return ExistingTransfer(prior, senderWallet.Id, recipientWallet.Id, recipient.Id, activeRecipient.DisplayName, request.Amount);
+
+                    var (available, _) = await ledger.GetBalancesAsync(senderWallet.Id, ct);
+                    if (available < request.Amount)
+                        return OperationResult<WalletTransferDto>.Failure("insufficient_funds", "Available balance is insufficient for this transfer.");
+
+                    var now = timeProvider.GetUtcNow();
+                    var safeNote = string.IsNullOrWhiteSpace(request.Note) ? null : request.Note.Trim();
+                    var activeSender = await accounts.GetCustomerAsync(request.SenderCustomerId, ct);
+                    var senderName = activeSender?.DisplayName ?? "PayLink customer";
+                    var debitDescription = safeNote is null
+                        ? $"Transfer sent to {activeRecipient.DisplayName}"
+                        : $"Transfer sent to {activeRecipient.DisplayName}: {safeNote}";
+                    var creditDescription = safeNote is null
+                        ? $"Transfer received from {senderName}"
+                        : $"Transfer received from {senderName}: {safeNote}";
+                    // The debit and credit share one reference and transaction so a transfer is recorded as a pair.
+                    ledger.AddEntry(new(Guid.NewGuid(), senderWallet.Id, LedgerEntryType.TransferDebit, request.Reference.Trim(),
+                        -request.Amount, 0m, debitDescription, request.SenderCustomerId, now));
+                    ledger.AddEntry(new(Guid.NewGuid(), recipientWallet.Id, LedgerEntryType.TransferCredit, request.Reference.Trim(),
+                        request.Amount, 0m, creditDescription, request.SenderCustomerId, now));
+                    wallets.MarkFinancialChange(senderWallet);
+                    wallets.MarkFinancialChange(recipientWallet);
+                    await unitOfWork.SaveChangesAsync(ct);
+                    return OperationResult<WalletTransferDto>.Success(new(request.Reference.Trim(), recipient.Id, activeRecipient.DisplayName, request.Amount, now));
+                }, cancellationToken);
+            }
+            catch (WalletConcurrencyException) when (attempt + 1 < MaxConcurrencyAttempts) { }
+            catch (PersistenceConflictException)
+            {
+                var prior = await ledger.GetTransferEntriesByReferenceAsync(request.Reference.Trim(), cancellationToken);
+                var senderWallet = await wallets.GetByCustomerAsync(request.SenderCustomerId, cancellationToken);
+                var recipientWallet = await wallets.GetByCustomerAsync(recipient.Id, cancellationToken);
+                var existing = ExistingTransfer(prior, senderWallet?.Id, recipientWallet?.Id, recipient.Id, recipient.DisplayName, request.Amount);
+                return existing.Succeeded
+                    ? existing
+                    : OperationResult<WalletTransferDto>.Failure("reference_conflict", "This transfer reference is already used by another operation.");
+            }
+            catch (WalletConcurrencyException)
+            {
+                return OperationResult<WalletTransferDto>.Failure("concurrent_wallet_update", "Wallets changed repeatedly during the transfer; retry the same request.");
+            }
+        }
+        return OperationResult<WalletTransferDto>.Failure("concurrent_wallet_update", "Wallets changed repeatedly during the transfer; retry the same request.");
+    }
+
     public async Task<OperationResult<HoldOperationDto>> PlaceHoldAsync(HoldRequest request, CancellationToken cancellationToken = default)
     {
-        if (request.CustomerId == Guid.Empty || request.ActorId == Guid.Empty || string.IsNullOrWhiteSpace(request.PaymentReference) || request.Amount <= 0m || decimal.Round(request.Amount, 2) != request.Amount)
-            return OperationResult<HoldOperationDto>.Failure("invalid_hold", "Customer, actor, payment reference and a positive EGP amount with at most two decimal places are required.");
+        if (request.CustomerId == Guid.Empty || request.ActorId == Guid.Empty
+            || string.IsNullOrWhiteSpace(request.PaymentReference) || request.Amount <= 0m
+            || decimal.Round(request.Amount, 2) != request.Amount)
+        {
+            return OperationResult<HoldOperationDto>.Failure(
+                "invalid_hold",
+                "Customer, actor, payment reference and a positive EGP amount with at most two decimal places are required.");
+        }
         for (var attempt = 0; attempt < MaxConcurrencyAttempts; attempt++)
         {
             try
@@ -74,6 +186,7 @@ public sealed class WalletService(
                     var now = timeProvider.GetUtcNow();
                     var hold = new FundHold(Guid.NewGuid(), wallet.Id, request.PaymentReference, request.Amount, now);
                     holds.AddHold(hold);
+                    // Reserving funds moves the amount from available to held until the biller outcome is known.
                     ledger.AddEntry(new(Guid.NewGuid(), wallet.Id, LedgerEntryType.HoldPlaced, request.PaymentReference,
                         -request.Amount, request.Amount, "Funds reserved for payment", request.ActorId, now));
                     wallets.MarkFinancialChange(wallet);
@@ -86,7 +199,9 @@ public sealed class WalletService(
             catch (PersistenceConflictException)
             {
                 var duplicate = await holds.GetByPaymentReferenceAsync(request.PaymentReference, cancellationToken);
-                if (duplicate is not null && duplicate.WalletId == (await wallets.GetByCustomerAsync(request.CustomerId, cancellationToken))?.Id && duplicate.Amount == request.Amount)
+                if (duplicate is not null
+                    && duplicate.WalletId == (await wallets.GetByCustomerAsync(request.CustomerId, cancellationToken))?.Id
+                    && duplicate.Amount == request.Amount)
                     return OperationResult<HoldOperationDto>.Success(Map(duplicate));
                 return OperationResult<HoldOperationDto>.Failure("reference_conflict", "Payment reference is already in use.");
             }
@@ -101,7 +216,10 @@ public sealed class WalletService(
 
     private async Task<OperationResult<HoldOperationDto>> ResolveHoldAsync(Guid customerId, string reference, Guid actorId, bool capture, CancellationToken ct)
     {
-        if (customerId == Guid.Empty || actorId == Guid.Empty || string.IsNullOrWhiteSpace(reference)) return OperationResult<HoldOperationDto>.Failure("invalid_request", "Customer, actor and payment reference are required.");
+        if (customerId == Guid.Empty || actorId == Guid.Empty || string.IsNullOrWhiteSpace(reference))
+            return OperationResult<HoldOperationDto>.Failure(
+                "invalid_request",
+                "Customer, actor and payment reference are required.");
         for (var attempt = 0; attempt < MaxConcurrencyAttempts; attempt++)
         {
             try
@@ -110,9 +228,15 @@ public sealed class WalletService(
                 {
                     var wallet = await wallets.GetByCustomerAsync(customerId, token);
                     var hold = await holds.GetByPaymentReferenceAsync(reference, token);
-                    if (wallet is null || hold is null || hold.WalletId != wallet.Id) return OperationResult<HoldOperationDto>.Failure("hold_not_found", "Active payment hold was not found for this wallet.");
+                    if (wallet is null || hold is null || hold.WalletId != wallet.Id)
+                        return OperationResult<HoldOperationDto>.Failure(
+                            "hold_not_found",
+                            "Active payment hold was not found for this wallet.");
                     if (hold.Status == (capture ? HoldStatus.Captured : HoldStatus.Released)) return OperationResult<HoldOperationDto>.Success(Map(hold));
-                    if (hold.Status != HoldStatus.Active) return OperationResult<HoldOperationDto>.Failure("invalid_hold_state", $"A {hold.Status} hold cannot be {(capture ? "captured" : "released")}.");
+                    if (hold.Status != HoldStatus.Active)
+                        return OperationResult<HoldOperationDto>.Failure(
+                            "invalid_hold_state",
+                            $"A {hold.Status} hold cannot be {(capture ? "captured" : "released")}.");
                     var now = timeProvider.GetUtcNow();
                     if (capture) hold.Capture(now); else hold.Release(now);
                     ledger.AddEntry(new(Guid.NewGuid(), wallet.Id, capture ? LedgerEntryType.HoldCaptured : LedgerEntryType.HoldReleased,
@@ -125,7 +249,12 @@ public sealed class WalletService(
             }
             catch (WalletConcurrencyException) when (attempt + 1 < MaxConcurrencyAttempts) { }
             catch (PersistenceConflictException) when (attempt + 1 < MaxConcurrencyAttempts) { }
-            catch (WalletConcurrencyException) { return OperationResult<HoldOperationDto>.Failure("concurrent_wallet_update", "Wallet changed during the operation; retry the request."); }
+            catch (WalletConcurrencyException)
+            {
+                return OperationResult<HoldOperationDto>.Failure(
+                    "concurrent_wallet_update",
+                    "Wallet changed during the operation; retry the request.");
+            }
             catch (PersistenceConflictException) { return OperationResult<HoldOperationDto>.Failure("duplicate_operation", "The financial operation was already recorded."); }
             catch (InvalidOperationException ex) { return OperationResult<HoldOperationDto>.Failure("invalid_hold_state", ex.Message); }
         }
@@ -164,7 +293,12 @@ public sealed class WalletService(
                     : OperationResult<LedgerEntryDto>.Failure("reference_conflict", "Funding reference is already in use.");
             }
             catch (WalletConcurrencyException) when (attempt + 1 < MaxConcurrencyAttempts) { }
-            catch (WalletConcurrencyException) { return OperationResult<LedgerEntryDto>.Failure("concurrent_wallet_update", "Wallet changed repeatedly during funding; retry the request."); }
+            catch (WalletConcurrencyException)
+            {
+                return OperationResult<LedgerEntryDto>.Failure(
+                    "concurrent_wallet_update",
+                    "Wallet changed repeatedly during funding; retry the request.");
+            }
         }
         return OperationResult<LedgerEntryDto>.Failure("concurrent_wallet_update", "Wallet changed repeatedly during funding; retry the request.");
     }
@@ -176,6 +310,17 @@ public sealed class WalletService(
         else if (string.IsNullOrWhiteSpace(reference) || reference.Trim().Length > 100) error = "A unique funding reference of at most 100 characters is required.";
         else if (actor == Guid.Empty) error = "A funding actor is required.";
         return error is null;
+    }
+    private static OperationResult<WalletTransferDto> ExistingTransfer(IReadOnlyList<LedgerEntry> entries,
+        Guid? senderWalletId, Guid? recipientWalletId, Guid recipientId, string recipientName, decimal amount)
+    {
+        var debit = entries.SingleOrDefault(x => x.Type == LedgerEntryType.TransferDebit);
+        var credit = entries.SingleOrDefault(x => x.Type == LedgerEntryType.TransferCredit);
+        if (entries.Count == 2 && debit is not null && credit is not null
+            && debit.WalletId == senderWalletId && credit.WalletId == recipientWalletId
+            && debit.AvailableDelta == -amount && credit.AvailableDelta == amount)
+            return OperationResult<WalletTransferDto>.Success(new(debit.Reference, recipientId, recipientName, amount, debit.CreatedAt));
+        return OperationResult<WalletTransferDto>.Failure("reference_conflict", "This transfer reference is already used by another operation.");
     }
     private static LedgerEntryDto Map(LedgerEntry e) => new(e.Id, e.Type, e.Reference, e.AvailableDelta, e.HeldDelta, e.Description, e.CreatedAt);
     private static HoldOperationDto Map(FundHold h) => new(h.Id, h.WalletId, h.PaymentReference, h.Amount, h.Status);

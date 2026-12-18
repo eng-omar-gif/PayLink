@@ -14,9 +14,11 @@ services:
     environment:
       ASPNETCORE_URLS: http://+:8080
       ASPNETCORE_ENVIRONMENT: Development
+      Frontend__AllowedOrigins__0: http://localhost:3000
+      Frontend__AllowedOrigins__1: http://localhost:4200
       ConnectionStrings__DefaultConnection: "Server=db,1433;Database=PayLink;User Id=sa;Password=PayLink_dev_SQL_2026!;Encrypt=False;TrustServerCertificate=True"
       Reconciliation__SettlementFolder: /app/settlement-files
-      Staff__AllowAnonymousInDevelopment: "true"
+      Database__MigrateOnStartup: "true"
 
     volumes:
       - ./settlement-files:/app/settlement-files:ro

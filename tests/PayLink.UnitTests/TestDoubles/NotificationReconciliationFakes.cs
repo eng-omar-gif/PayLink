@@ -31,6 +31,8 @@ internal sealed class FakeAccounts : IAccountRepository
 
     public Task<Customer?> GetCustomerAsync(Guid customerId, CancellationToken cancellationToken) => Task.FromResult(Customers.GetValueOrDefault(customerId));
     public Task<Customer?> GetByContactAsync(string normalizedContact, CancellationToken cancellationToken) => Task.FromResult(Customers.Values.FirstOrDefault(x => x.ContactIdentifier == normalizedContact));
+    public Task<IReadOnlyList<Customer>> ListBasicCustomersAsync(CancellationToken cancellationToken)
+        => Task.FromResult<IReadOnlyList<Customer>>(Customers.Values.Where(x => x.VerificationLevel == VerificationLevel.Basic).ToArray());
     public void AddCustomer(Customer customer) => Customers[customer.Id] = customer;
 }
 
@@ -43,6 +45,12 @@ internal sealed class FakeNotificationRepository : INotificationRepository
         => Task.FromResult(Messages.Any(x => x.PaymentReference == paymentReference && x.EventKind == eventKind));
     public Task<IReadOnlyList<NotificationMessage>> ListForPaymentAsync(string paymentReference, CancellationToken cancellationToken)
         => Task.FromResult<IReadOnlyList<NotificationMessage>>(Messages.Where(x => x.PaymentReference == paymentReference).ToList());
+    public Task<IReadOnlyList<NotificationMessage>> ListForCustomerAsync(Guid customerId, CancellationToken cancellationToken)
+        => Task.FromResult<IReadOnlyList<NotificationMessage>>(Messages.Where(x => x.CustomerId == customerId).ToList());
+    public Task<bool> MarkReadAsync(Guid customerId, Guid notificationId, CancellationToken cancellationToken)
+        => Task.FromResult(false);
+    public Task<int> MarkAllReadAsync(Guid customerId, CancellationToken cancellationToken)
+        => Task.FromResult(0);
     public void Add(NotificationMessage message) => Messages.Add(message);
     public Task SaveChangesAsync(CancellationToken cancellationToken) { Saves++; return Task.CompletedTask; }
 }
@@ -87,6 +95,12 @@ internal sealed class FakePaymentService(PaymentResult? result) : IPaymentServic
     public Task<OperationResult<PaymentResult>> ExecuteAsync(ExecutePaymentRequest request, CancellationToken cancellationToken = default)
         => Task.FromResult(result is null ? OperationResult<PaymentResult>.Failure("quote_not_found", "no quote") : OperationResult<PaymentResult>.Success(result));
 
+    public Task<OperationResult<PaymentResult>> ApprovePaymentAsync(string paymentReference, Guid administratorId, CancellationToken cancellationToken = default)
+        => Task.FromResult(result is null ? OperationResult<PaymentResult>.Failure("payment_not_found", "no payment") : OperationResult<PaymentResult>.Success(result));
+
+    public Task<OperationResult<PaymentResult>> RejectPaymentAsync(string paymentReference, Guid administratorId, string reason, CancellationToken cancellationToken = default)
+        => Task.FromResult(result is null ? OperationResult<PaymentResult>.Failure("payment_not_found", "no payment") : OperationResult<PaymentResult>.Success(result));
+
     public Task<PaymentDetails?> GetByReferenceAsync(string paymentReference, CancellationToken cancellationToken = default)
         => Task.FromResult<PaymentDetails?>(null);
 }
@@ -108,6 +122,9 @@ internal sealed class FakePaymentRepository : IPaymentRepository
     public Dictionary<string, Payment> Payments { get; } = [];
 
     public Task<Payment?> GetByReferenceAsync(string reference, CancellationToken cancellationToken) => Task.FromResult(Payments.GetValueOrDefault(reference));
+    public Task<Payment?> GetPersistedByReferenceAsync(string reference, CancellationToken cancellationToken) => Task.FromResult(Payments.GetValueOrDefault(reference));
+    public Task<IReadOnlyList<AdminPaymentSummary>> ListRecentForAdminAsync(int take, CancellationToken cancellationToken)
+        => Task.FromResult<IReadOnlyList<AdminPaymentSummary>>([]);
     public Task<PaymentQuote?> GetQuoteAsync(Guid quoteId, CancellationToken cancellationToken) => throw new NotSupportedException();
     public Task AddQuoteAsync(PaymentQuote quote, CancellationToken cancellationToken) => throw new NotSupportedException();
     public Task<IdempotencyRecord?> GetIdempotencyAsync(Guid customerId, string operation, string key, CancellationToken cancellationToken) => throw new NotSupportedException();

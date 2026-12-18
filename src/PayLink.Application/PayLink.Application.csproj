@@ -2,6 +2,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\PayLink.Domain\PayLink.Domain.csproj" />
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
   </ItemGroup>
 
   <PropertyGroup>

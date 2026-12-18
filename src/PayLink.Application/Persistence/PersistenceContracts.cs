@@ -8,6 +8,7 @@ public interface IAccountRepository
 {
     Task<Customer?> GetCustomerAsync(Guid customerId, CancellationToken cancellationToken);
     Task<Customer?> GetByContactAsync(string normalizedContact, CancellationToken cancellationToken);
+    Task<IReadOnlyList<Customer>> ListBasicCustomersAsync(CancellationToken cancellationToken);
     void AddCustomer(Customer customer);
 }
 
@@ -24,6 +25,7 @@ public interface ILedgerRepository
     Task<(decimal Available, decimal Held)> GetBalancesAsync(Guid walletId, CancellationToken cancellationToken);
     Task<IReadOnlyList<LedgerEntry>> GetHistoryAsync(Guid walletId, int skip, int take, CancellationToken cancellationToken);
     Task<LedgerEntry?> GetByReferenceAsync(string reference, CancellationToken cancellationToken);
+    Task<IReadOnlyList<LedgerEntry>> GetTransferEntriesByReferenceAsync(string reference, CancellationToken cancellationToken);
     Task<bool> ReferenceExistsAsync(string reference, CancellationToken cancellationToken);
     void AddEntry(LedgerEntry entry);
 }
@@ -54,4 +56,13 @@ public sealed class WalletConcurrencyException : Exception
 public sealed class PersistenceConflictException : Exception
 {
     public PersistenceConflictException(Exception innerException) : base("A unique financial reference already exists.", innerException) { }
+}
+
+public sealed class PaymentConcurrencyException : Exception
+{
+    public PaymentConcurrencyException(Exception innerException, IReadOnlyList<string> conflictingEntities)
+        : base($"Payment confirmation encountered a concurrency conflict ({string.Join(", ", conflictingEntities)}).", innerException)
+        => ConflictingEntities = conflictingEntities;
+
+    public IReadOnlyList<string> ConflictingEntities { get; }
 }

@@ -1,5 +1,6 @@
 using PayLink.Application.Common;
 using PayLink.Domain.Payments;
+using PayLink.Domain.Wallet;
 
 namespace PayLink.Application.Payments;
 
@@ -13,13 +14,19 @@ public sealed record PaymentResult(Guid PaymentId, string PaymentReference, Paym
     decimal PrincipalAmount, decimal FeeAmount, decimal TotalAmount, string Currency,
     string? BillerTransactionReference, string? FailureReason, DateTimeOffset UpdatedAt);
 public sealed record PaymentHistoryItem(PaymentState? From, PaymentState To, DateTimeOffset ChangedAt, string? Reason);
-public sealed record PaymentDetails(PaymentResult Payment, IReadOnlyList<PaymentHistoryItem> History);
+public sealed record PaymentDetails(PaymentResult Payment, IReadOnlyList<PaymentHistoryItem> History, Guid CustomerId = default);
+public sealed record AdminPaymentSummary(Guid PaymentId, string PaymentReference, Guid CustomerId,
+    string BillerCode, string ServiceCode, PaymentState Status, decimal PrincipalAmount, decimal FeeAmount,
+    decimal TotalAmount, string Currency, HoldStatus? FundsHoldStatus, string? FailureReason, string? LastStateReason,
+    DateTimeOffset CreatedAt, DateTimeOffset UpdatedAt);
 
 /// <summary>Payment use cases exposed to the API and inter-module callers.</summary>
 public interface IPaymentService
 {
     Task<OperationResult<BillInquiryResult>> InquireAsync(BillInquiryRequest request, CancellationToken cancellationToken = default);
     Task<OperationResult<PaymentResult>> ExecuteAsync(ExecutePaymentRequest request, CancellationToken cancellationToken = default);
+    Task<OperationResult<PaymentResult>> ApprovePaymentAsync(string paymentReference, Guid administratorId, CancellationToken cancellationToken = default);
+    Task<OperationResult<PaymentResult>> RejectPaymentAsync(string paymentReference, Guid administratorId, string reason, CancellationToken cancellationToken = default);
     Task<PaymentDetails?> GetByReferenceAsync(string paymentReference, CancellationToken cancellationToken = default);
 }
 
@@ -32,6 +39,8 @@ public interface IPaymentRepository
     Task<Payment?> GetPaymentAsync(Guid paymentId, CancellationToken cancellationToken);
     Task ReloadPaymentAsync(Payment payment, CancellationToken cancellationToken);
     Task<Payment?> GetByReferenceAsync(string reference, CancellationToken cancellationToken);
+    Task<Payment?> GetPersistedByReferenceAsync(string reference, CancellationToken cancellationToken);
+    Task<IReadOnlyList<AdminPaymentSummary>> ListRecentForAdminAsync(int take, CancellationToken cancellationToken);
     Task<decimal> GetDailyPrincipalExposureAsync(Guid customerId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken);
     Task<int> CountDistinctAttemptsSinceAsync(Guid customerId, DateTimeOffset since, CancellationToken cancellationToken);
     Task<DateTimeOffset?> GetVelocityBlockExpiryAsync(Guid customerId, DateTimeOffset at, CancellationToken cancellationToken);

@@ -52,6 +52,7 @@ public sealed class NotificationMessage
     public NotificationStatus Status { get; private set; }
     public int Attempts { get; private set; }
     public string? LastError { get; private set; }
+    public bool IsRead { get; private set; }
     public DateTimeOffset CreatedAt { get; private set; }
     public DateTimeOffset UpdatedAt { get; private set; }
 
@@ -79,4 +80,6 @@ public sealed class NotificationMessage
         Status = NotificationStatus.Undelivered;
         UpdatedAt = at;
     }
+
+    public void MarkRead() => IsRead = true;
 }

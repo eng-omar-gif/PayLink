@@ -1,0 +1,530 @@
+<!DOCTYPE html><html lang="en" dir="ltr"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sahl — Sign In &amp; Account Access</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="d6a26bc247e2311c===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'success': '#15803D',
+        'on-success': '#FFFFFF',
+        'success-container': '#DCFCE7',
+        'on-success-container': '#14532D',
+        'warning': '#B45309',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FEF3C7',
+        'on-warning-container': '#78350F',
+        'info': '#0369A1',
+        'on-info': '#FFFFFF',
+        'info-container': '#E0F2FE',
+        'on-info-container': '#0C4A6E',
+        'light-primary': '#006161',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#0D7C7B',
+        'light-on-primary-container': '#FFFFFF',
+        'light-primary-tint': '#E6F4F3',
+        'light-on-primary-tint': '#003736',
+        'light-secondary': '#7B5800',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#FDBB24',
+        'light-on-secondary-container': '#3B2800',
+        'light-tertiary': '#854524',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#FFDBCC',
+        'light-on-tertiary-container': '#552002',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#690005',
+        'light-background': '#FBF9F4',
+        'light-on-background': '#1B1C19',
+        'light-surface': '#FBF9F4',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F5F3EE',
+        'light-surface-container': '#F0EEE9',
+        'light-surface-container-high': '#EAE8E3',
+        'light-surface-container-highest': '#E4E2DD',
+        'light-on-surface': '#1B1C19',
+        'light-surface-variant': '#D9E5E4',
+        'light-on-surface-variant': '#3E4948',
+        'light-outline': '#6E7979',
+        'light-outline-variant': '#BDC9C8',
+        'dark-primary': '#7BD5D4',
+        'dark-on-primary': '#003736',
+        'dark-primary-container': '#0D7C7B',
+        'dark-on-primary-container': '#FFFFFF',
+        'dark-primary-tint': '#003736',
+        'dark-on-primary-tint': '#98F2F0',
+        'dark-secondary': '#FFC241',
+        'dark-on-secondary': '#412D00',
+        'dark-secondary-container': '#E4A600',
+        'dark-on-secondary-container': '#271900',
+        'dark-tertiary': '#FFB693',
+        'dark-on-tertiary': '#552002',
+        'dark-tertiary-container': '#713615',
+        'dark-on-tertiary-container': '#FFDBCC',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#131411',
+        'dark-on-background': '#E4E2DD',
+        'dark-surface': '#131411',
+        'dark-surface-container-lowest': '#0E0E0C',
+        'dark-surface-container-low': '#1B1C19',
+        'dark-surface-container': '#1F201D',
+        'dark-surface-container-high': '#2A2A27',
+        'dark-surface-container-highest': '#343532',
+        'dark-on-surface': '#E4E2DD',
+        'dark-surface-variant': '#3E4948',
+        'dark-on-surface-variant': '#BDC9C8',
+        'dark-outline': '#879392',
+        'dark-outline-variant': '#3E4948',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '10px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '40px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Wix Madefor Display"', 'sans-serif'],
+        'headline': ['"Wix Madefor Display"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '48px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['30px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['15px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['13px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0.2px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&amp;family=Wix+Madefor+Display:wght@600;700&amp;family=Instrument+Sans:wght@400;500;600;700&amp;family=Source+Code+Pro:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    html[dir="rtl"] body { font-family: 'Cairo', 'Instrument Sans', sans-serif; }
+    html[dir="rtl"] .rtl-flip { transform: scaleX(-1); }
+  </style>
+</head>
+<body class="bg-light-background text-light-on-background font-body antialiased">
+  <div class="min-h-screen flex flex-col justify-between p-gutter-md sm:p-gutter-lg">
+    <!-- Top bar -->
+    <header class="w-full max-w-5xl mx-auto flex items-center justify-between gap-gutter-md">
+      <a href="../overview/Overview.html" class="flex items-center gap-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary rounded-md p-1">
+        <svg width="36" height="36" viewBox="0 0 36 36" fill="none" aria-hidden="true">
+          <rect width="36" height="36" rx="10" fill="#006161"></rect>
+          <path d="M10 19.5C10 15.9 12.9 13 16.5 13H24C24 16.6 21.1 19.5 17.5 19.5H10Z" fill="#FDBB24"></path>
+          <path d="M12 23C12 20.8 13.8 19 16 19H26C26 21.2 24.2 23 22 23H12Z" fill="#FFFFFF"></path>
+        </svg>
+        <div class="flex items-baseline gap-1.5">
+          <span class="font-headline text-headline-md text-light-primary" data-design-text-token="headline-md" data-i18n="brand">Sahl</span>
+          <span class="font-body text-label-md text-light-on-surface-variant" data-design-text-token="label-md" data-i18n="brandAr">سهل</span>
+        </div>
+      </a>
+
+      <div class="flex items-center gap-gutter-sm">
+        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-light-secondary-container/35 text-light-on-secondary-container font-label text-label-sm">
+          <span class="material-symbols-outlined text-[15px]" aria-hidden="true">info</span>
+          <span data-design-text-token="label-sm" data-i18n="demoBadge">Demo Mode</span>
+        </span>
+        <button id="langToggle" type="button" onclick="toggleLanguage()" class="inline-flex items-center gap-1.5 min-h-[40px] px-3 rounded-md bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface font-label text-label-md hover:bg-light-surface-container-low focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">translate</span>
+          <span id="langLabel" data-design-text-token="label-md">العربية</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Auth Card -->
+    <main class="w-full max-w-md mx-auto my-gutter-lg">
+      <!-- Flow Switcher for Prototype Testing -->
+      <div class="mb-gutter-md flex flex-wrap items-center justify-center gap-1.5" role="tablist" aria-label="Account access screens">
+        <button type="button" onclick="switchAuthView(&#39;signin&#39;)" data-tab="signin" class="auth-tab px-3 py-1.5 rounded-full font-label text-label-sm border border-light-outline-variant bg-light-primary text-light-on-primary">Sign In</button>
+        <button type="button" onclick="switchAuthView(&#39;signup&#39;)" data-tab="signup" class="auth-tab px-3 py-1.5 rounded-full font-label text-label-sm border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface-variant">Create Account</button>
+        <button type="button" onclick="switchAuthView(&#39;forgot&#39;)" data-tab="forgot" class="auth-tab px-3 py-1.5 rounded-full font-label text-label-sm border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface-variant">Forgot Password</button>
+        <button type="button" onclick="switchAuthView(&#39;reset&#39;)" data-tab="reset" class="auth-tab px-3 py-1.5 rounded-full font-label text-label-sm border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface-variant">Reset Password</button>
+        <button type="button" onclick="switchAuthView(&#39;verify&#39;)" data-tab="verify" class="auth-tab px-3 py-1.5 rounded-full font-label text-label-sm border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface-variant">Verification</button>
+      </div>
+
+      <section class="rounded-xl bg-light-surface-container-lowest border border-light-outline-variant p-gutter-lg sm:p-gutter-xl">
+        <!-- VIEW 1: SIGN IN -->
+        <div id="view-signin" class="auth-view flex flex-col gap-gutter-lg">
+          <div class="flex flex-col gap-1.5 text-center">
+            <h1 class="font-headline text-headline-lg text-light-on-surface" data-design-text-token="headline-lg" data-i18n="welcomeTitle">Welcome to Sahl</h1>
+            <p class="font-body text-body-md text-light-on-surface-variant text-pretty" data-design-text-token="body-md" data-i18n="welcomeSub">Sign in to manage your Egyptian Pound wallet, send money, and pay everyday bills.</p>
+          </div>
+
+          <div id="signinErrorBanner" class="hidden rounded-md bg-light-error-container text-light-on-error-container p-3 flex items-start gap-2" role="alert">
+            <span class="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true">error</span>
+            <p class="font-body text-body-md" data-design-text-token="body-md" data-i18n="signinBannerErr">Please check the highlighted fields below and try again.</p>
+          </div>
+
+          <form id="signinForm" onsubmit="handleSignIn(event)" novalidate class="flex flex-col gap-gutter-md">
+            <label class="flex flex-col gap-1.5">
+              <span class="font-label text-label-md text-light-on-surface" data-design-text-token="label-md" data-i18n="emailOrPhone">Email or mobile number</span>
+              <input id="signinIdentifier" type="text" value="nadia.elmasry@demo.sahl" placeholder="01012345678 or name@email.com" class="min-h-[44px] w-full rounded-md border border-light-outline-variant bg-light-surface-container-lowest px-3.5 py-2.5 font-body text-body-lg text-light-on-surface placeholder:text-light-outline focus:border-light-primary focus:outline-none focus:ring-2 focus:ring-light-primary/25">
+              <span id="signinIdentifierErr" class="hidden font-label text-label-sm text-light-error" role="alert" data-design-text-token="label-sm">Enter a valid email or 11-digit Egyptian mobile number.</span>
+            </label>
+
+            <label class="flex flex-col gap-1.5">
+              <span class="font-label text-label-md text-light-on-surface" data-design-text-token="label-md" data-i18n="password">Password</span>
+              <div class="relative flex items-center">
+                <input id="signinPassword" type="password" value="SahlDemo2026" placeholder="Enter your password" class="min-h-[44px] w-full rounded-md border border-light-outline-variant bg-light-surface-container-lowest pe-11 ps-3.5 py-2.5 font-body text-body-lg text-light-on-surface placeholder:text-light-outline focus:border-light-primary focus:outline-none focus:ring-2 focus:ring-light-primary/25">
+                <button type="button" onclick="togglePassword(&#39;signinPassword&#39;, this)" aria-label="Show password" class="absolute end-1.5 inline-flex items-center justify-center w-9 h-9 rounded-md text-light-on-surface-variant hover:bg-light-surface-container-low focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary">
+                  <span class="material-symbols-outlined text-[20px]">visibility</span>
+                </button>
+              </div>
+              <span id="signinPasswordErr" class="hidden font-label text-label-sm text-light-error" role="alert" data-design-text-token="label-sm">Password must be at least 6 characters.</span>
+            </label>
+
+            <div class="flex items-center justify-between gap-2">
+              <label class="inline-flex items-center gap-2 cursor-pointer min-h-[36px]">
+                <input type="checkbox" checked class="w-4 h-4 rounded-sm border-light-outline-variant text-light-primary focus:ring-light-primary">
+                <span class="font-body text-body-md text-light-on-surface" data-design-text-token="body-md" data-i18n="rememberMe">Remember me</span>
+              </label>
+              <button type="button" onclick="switchAuthView(&#39;forgot&#39;)" class="font-label text-label-md text-light-primary underline underline-offset-2 hover:text-light-primary-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary rounded-sm px-1">
+                <span data-design-text-token="label-md" data-i18n="forgotLink">Forgot password?</span>
+              </button>
+            </div>
+
+            <button id="signinBtn" type="submit" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" class="inline-flex items-center justify-center gap-2 min-h-[48px] w-full px-6 py-3 rounded-md bg-light-primary text-light-on-primary font-body text-label-lg transition-colors duration-state-change hover:bg-light-primary-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary focus-visible:ring-offset-2 disabled:opacity-55">
+              <span id="signinSpinner" class="hidden material-symbols-outlined text-[20px] animate-spin" aria-hidden="true">progress_activity</span>
+              <span id="signinBtnText" data-design-text-token="label-lg" data-i18n="signInBtn">Sign In to Sahl</span>
+            </button>
+          </form>
+
+          <p class="text-center font-body text-body-md text-light-on-surface-variant">
+            <span data-design-text-token="body-md" data-i18n="noAccount">New to Sahl?</span>
+            <button type="button" onclick="switchAuthView(&#39;signup&#39;)" class="font-label text-label-md text-light-primary underline underline-offset-2 ms-1 hover:text-light-primary-container">
+              <span data-design-text-token="label-md" data-i18n="createAccountLink">Create an account</span>
+            </button>
+          </p>
+        </div>
+
+        <!-- VIEW 2: FORGOT PASSWORD -->
+        <div id="view-forgot" class="auth-view hidden flex flex-col gap-gutter-lg">
+          <div class="flex flex-col gap-1.5 text-center">
+            <h1 class="font-headline text-headline-lg text-light-on-surface" data-design-text-token="headline-lg" data-i18n="forgotTitle">Forgot Password</h1>
+            <p class="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md" data-i18n="forgotSub">Enter your email or mobile number and we will simulate sending a reset code.</p>
+          </div>
+
+          <form id="forgotForm" onsubmit="handleForgot(event)" novalidate class="flex flex-col gap-gutter-md">
+            <label class="flex flex-col gap-1.5">
+              <span class="font-label text-label-md text-light-on-surface" data-design-text-token="label-md" data-i18n="emailOrPhone">Email or mobile number</span>
+              <input id="forgotInput" type="text" placeholder="01012345678 or name@email.com" class="min-h-[44px] w-full rounded-md border border-light-outline-variant bg-light-surface-container-lowest px-3.5 py-2.5 font-body text-body-lg text-light-on-surface focus:border-light-primary focus:outline-none focus:ring-2 focus:ring-light-primary/25">
+              <span id="forgotErr" class="hidden font-label text-label-sm text-light-error" role="alert" data-design-text-token="label-sm">Please enter your email or mobile number.</span>
+            </label>
+
+            <button type="submit" class="inline-flex items-center justify-center min-h-[48px] w-full px-6 py-3 rounded-md bg-light-primary text-light-on-primary font-body text-label-lg hover:bg-light-primary-container">
+              <span data-design-text-token="label-lg" data-i18n="sendResetBtn">Send Reset Instructions</span>
+            </button>
+          </form>
+
+          <div id="forgotSuccess" class="hidden rounded-md bg-success-container text-on-success-container p-4 flex flex-col gap-2" role="status">
+            <div class="flex items-center gap-2 font-label text-label-lg">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">check_circle</span>
+              <span data-design-text-token="label-lg">Demo reset instructions ready</span>
+            </div>
+            <p class="font-body text-body-md" data-design-text-token="body-md">In this demo prototype, no real email or SMS is sent. You can continue straight to Reset Password.</p>
+            <button type="button" onclick="switchAuthView(&#39;reset&#39;)" class="self-start font-label text-label-md underline underline-offset-2 mt-1">Continue to Reset Password</button>
+          </div>
+
+          <button type="button" onclick="switchAuthView(&#39;signin&#39;)" class="inline-flex items-center justify-center gap-1.5 font-label text-label-md text-light-primary hover:underline">
+            <span class="material-symbols-outlined text-[18px] rtl-flip" aria-hidden="true">arrow_back</span>
+            <span data-design-text-token="label-md" data-i18n="backToSignIn">Return to Sign In</span>
+          </button>
+        </div>
+
+        <!-- VIEW 3: RESET PASSWORD -->
+        <div id="view-reset" class="auth-view hidden flex flex-col gap-gutter-lg">
+          <div class="flex flex-col gap-1.5 text-center">
+            <h1 class="font-headline text-headline-lg text-light-on-surface" data-design-text-token="headline-lg" data-i18n="resetTitle">Reset Password</h1>
+            <p class="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">Choose a new password that is easy for you to remember and hard to guess.</p>
+          </div>
+
+          <form onsubmit="handleReset(event)" novalidate class="flex flex-col gap-gutter-md">
+            <label class="flex flex-col gap-1.5">
+              <span class="font-label text-label-md text-light-on-surface" data-design-text-token="label-md">New password</span>
+              <input id="resetPass1" type="password" placeholder="At least 8 characters" class="min-h-[44px] w-full rounded-md border border-light-outline-variant bg-light-surface-container-lowest px-3.5 py-2.5 font-body text-body-lg text-light-on-surface focus:border-light-primary focus:outline-none focus:ring-2 focus:ring-light-primary/25">
+            </label>
+            <label class="flex flex-col gap-1.5">
+              <span class="font-label text-label-md text-light-on-surface" data-design-text-token="label-md">Confirm new password</span>
+              <input id="resetPass2" type="password" placeholder="Re-enter your new password" class="min-h-[44px] w-full rounded-md border border-light-outline-variant bg-light-surface-container-lowest px-3.5 py-2.5 font-body text-body-lg text-light-on-surface focus:border-light-primary focus:outline-none focus:ring-2 focus:ring-light-primary/25">
+            </label>
+            <ul class="rounded-md bg-light-surface-container-low p-3 font-body text-body-md text-light-on-surface-variant flex flex-col gap-1">
+              <li class="flex items-center gap-1.5"><span class="material-symbols-outlined text-[16px] text-light-primary" aria-hidden="true">check</span> At least 8 characters</li>
+              <li class="flex items-center gap-1.5"><span class="material-symbols-outlined text-[16px] text-light-primary" aria-hidden="true">check</span> Includes 1 letter and 1 number</li>
+            </ul>
+            <span id="resetErr" class="hidden font-label text-label-sm text-light-error" role="alert">Passwords must match and be at least 8 characters.</span>
+            <div id="resetSuccess" class="hidden rounded-md bg-success-container text-on-success-container p-3 flex items-center gap-2" role="status">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">check_circle</span>
+              <span class="font-body text-body-md">Password updated in demo! Returning to Sign In...</span>
+            </div>
+            <button type="submit" class="inline-flex items-center justify-center min-h-[48px] w-full px-6 py-3 rounded-md bg-light-primary text-light-on-primary font-body text-label-lg hover:bg-light-primary-container">
+              <span data-design-text-token="label-lg">Save New Password</span>
+            </button>
+          </form>
+        </div>
+
+        <!-- VIEW 4: CREATE ACCOUNT -->
+        <div id="view-signup" class="auth-view hidden flex flex-col gap-gutter-md">
+          <div class="flex flex-col gap-1 text-center">
+            <h1 class="font-headline text-headline-lg text-light-on-surface" data-design-text-token="headline-lg" data-i18n="createTitle">Create Sahl Account</h1>
+            <p class="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">Set up your demo wallet in under a minute.</p>
+          </div>
+          <form onsubmit="handleSignup(event)" novalidate class="flex flex-col gap-3">
+            <label class="flex flex-col gap-1">
+              <span class="font-label text-label-md text-light-on-surface">Full name</span>
+              <input id="suName" type="text" placeholder="e.g. Nadia El-Masry" class="min-h-[44px] rounded-md border border-light-outline-variant px-3.5 py-2 font-body text-body-lg">
+            </label>
+            <label class="flex flex-col gap-1">
+              <span class="font-label text-label-md text-light-on-surface">Email address</span>
+              <input id="suEmail" type="email" placeholder="nadia@example.com" class="min-h-[44px] rounded-md border border-light-outline-variant px-3.5 py-2 font-body text-body-lg">
+            </label>
+            <label class="flex flex-col gap-1">
+              <span class="font-label text-label-md text-light-on-surface">Egyptian mobile number</span>
+              <input id="suPhone" type="tel" inputmode="numeric" placeholder="01012345678" class="min-h-[44px] rounded-md border border-light-outline-variant px-3.5 py-2 font-body text-body-lg">
+            </label>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <label class="flex flex-col gap-1">
+                <span class="font-label text-label-md text-light-on-surface">Password</span>
+                <input id="suPass1" type="password" placeholder="Min 8 chars" class="min-h-[44px] rounded-md border border-light-outline-variant px-3.5 py-2 font-body text-body-lg">
+              </label>
+              <label class="flex flex-col gap-1">
+                <span class="font-label text-label-md text-light-on-surface">Confirm password</span>
+                <input id="suPass2" type="password" placeholder="Repeat" class="min-h-[44px] rounded-md border border-light-outline-variant px-3.5 py-2 font-body text-body-lg">
+              </label>
+            </div>
+            <label class="inline-flex items-start gap-2 pt-1 cursor-pointer">
+              <input id="suTerms" type="checkbox" class="mt-1 w-4 h-4 rounded-sm border-light-outline-variant text-light-primary focus:ring-light-primary">
+              <span class="font-body text-body-md text-light-on-surface-variant">I agree to the Sahl Demo Terms of Use and Privacy Notice.</span>
+            </label>
+            <span id="suErr" class="hidden font-label text-label-sm text-light-error" role="alert">Please complete all fields, match passwords, and accept the terms.</span>
+            <button type="submit" class="inline-flex items-center justify-center min-h-[48px] w-full px-6 py-3 rounded-md bg-light-primary text-light-on-primary font-body text-label-lg hover:bg-light-primary-container">
+              <span data-design-text-token="label-lg">Create Demo Account</span>
+            </button>
+          </form>
+          <p class="text-center font-body text-body-md text-light-on-surface-variant">
+            Already have an account?
+            <button type="button" onclick="switchAuthView(&#39;signin&#39;)" class="font-label text-label-md text-light-primary underline ms-1">Sign In</button>
+          </p>
+        </div>
+
+        <!-- VIEW 5: OTP VERIFICATION -->
+        <div id="view-verify" class="auth-view hidden flex flex-col gap-gutter-lg text-center">
+          <div class="flex flex-col gap-1.5">
+            <div class="w-12 h-12 rounded-full bg-light-primary-tint text-light-primary flex items-center justify-center mx-auto mb-1">
+              <span class="material-symbols-outlined text-[24px]" aria-hidden="true">sms</span>
+            </div>
+            <h1 class="font-headline text-headline-lg text-light-on-surface" data-design-text-token="headline-lg">Verify Your Number</h1>
+            <p class="font-body text-body-md text-light-on-surface-variant">Enter the 6-digit demo code (try <span class="font-mono text-mono-md text-light-on-surface">123456</span>). No real SMS is sent.</p>
+          </div>
+          <form onsubmit="handleVerify(event)" class="flex flex-col gap-gutter-md">
+            <input id="otpInput" type="text" inputmode="numeric" maxlength="6" placeholder="123456" aria-label="6-digit verification code" class="min-h-[52px] w-full text-center tracking-widest font-mono text-headline-md rounded-md border border-light-outline-variant bg-light-surface-container-lowest px-4 py-2 focus:border-light-primary focus:outline-none focus:ring-2 focus:ring-light-primary/25">
+            <span id="otpErr" class="hidden font-label text-label-sm text-light-error" role="alert">Invalid demo code. Please enter 123456.</span>
+            <div id="otpSuccess" class="hidden rounded-md bg-success-container text-on-success-container p-3 flex items-center justify-center gap-2" role="status">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">check_circle</span>
+              <span class="font-body text-body-md">Verified! Opening your Sahl wallet...</span>
+            </div>
+            <button type="submit" class="inline-flex items-center justify-center min-h-[48px] w-full px-6 py-3 rounded-md bg-light-primary text-light-on-primary font-body text-label-lg hover:bg-light-primary-container">
+              <span data-design-text-token="label-lg">Verify &amp; Continue</span>
+            </button>
+          </form>
+          <div class="flex items-center justify-center gap-2 font-body text-body-md text-light-on-surface-variant">
+            <span>Didn’t get a code?</span>
+            <button id="resendBtn" type="button" onclick="startResendTimer()" class="font-label text-label-md text-light-primary underline disabled:text-light-outline disabled:no-underline">Resend code (30s)</button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="w-full max-w-5xl mx-auto text-center font-label text-label-sm text-light-on-surface-variant">
+      <span data-design-text-token="label-sm" data-i18n="footerNote">Sahl Demo Prototype — Fictional sample data only. Not connected to a real bank or payment provider.</span>
+    </footer>
+  </div>
+
+  <script>
+    const i18n = {
+      en: {
+        brand: "Sahl", brandAr: "سهل", demoBadge: "Demo Mode", langBtn: "العربية",
+        welcomeTitle: "Welcome to Sahl",
+        welcomeSub: "Sign in to manage your Egyptian Pound wallet, send money, and pay everyday bills.",
+        emailOrPhone: "Email or mobile number", password: "Password", rememberMe: "Remember me",
+        forgotLink: "Forgot password?", signInBtn: "Sign In to Sahl", noAccount: "New to Sahl?",
+        createAccountLink: "Create an account", forgotTitle: "Forgot Password",
+        forgotSub: "Enter your email or mobile number and we will simulate sending a reset code.",
+        sendResetBtn: "Send Reset Instructions", backToSignIn: "Return to Sign In",
+        resetTitle: "Reset Password", createTitle: "Create Sahl Account",
+        footerNote: "Sahl Demo Prototype — Fictional sample data only. Not connected to a real bank or payment provider."
+      },
+      ar: {
+        brand: "سهل", brandAr: "Sahl", demoBadge: "وضع تجريبي", langBtn: "English",
+        welcomeTitle: "أهلاً بك في سهل",
+        welcomeSub: "سجّل الدخول لإدارة محفظتك بالجنيه المصري، وإرسال الأموال، ودفع فواتيرك اليومية بسهولة.",
+        emailOrPhone: "البريد الإلكتروني أو رقم الموبايل", password: "كلمة المرور", rememberMe: "تذكرني",
+        forgotLink: "نسيت كلمة المرور؟", signInBtn: "تسجيل الدخول", noAccount: "مستخدم جديد في سهل؟",
+        createAccountLink: "إنشاء حساب جديد", forgotTitle: "استعادة كلمة المرور",
+        forgotSub: "أدخل بريدك الإلكتروني أو رقم الموبايل لمحاكاة إرسال رمز الاستعادة.",
+        sendResetBtn: "إرسال تعليمات الاستعادة", backToSignIn: "العودة لتسجيل الدخول",
+        resetTitle: "تعيين كلمة مرور جديدة", createTitle: "إنشاء حساب في سهل",
+        footerNote: "نموذج تجريبي لتطبيق سهل — بيانات وهمية للعرض فقط وغير مرتبط بأي بنك أو جهة حقيقية."
+      }
+    };
+    let currentLang = "en";
+    try { currentLang = localStorage.getItem("sahl_lang") || "en"; } catch(e) {}
+
+    function applyLang(lang) {
+      currentLang = lang;
+      try { localStorage.setItem("sahl_lang", lang); } catch(e) {}
+      document.documentElement.lang = lang;
+      document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
+      document.getElementById("langLabel").textContent = i18n[lang].langBtn;
+      document.querySelectorAll("[data-i18n]").forEach(el => {
+        const key = el.getAttribute("data-i18n");
+        if (i18n[lang][key]) el.textContent = i18n[lang][key];
+      });
+    }
+    function toggleLanguage() { applyLang(currentLang === "en" ? "ar" : "en"); }
+    applyLang(currentLang);
+
+    function switchAuthView(view) {
+      document.querySelectorAll(".auth-view").forEach(v => v.classList.add("hidden"));
+      document.getElementById("view-" + view).classList.remove("hidden");
+      document.querySelectorAll(".auth-tab").forEach(t => {
+        const active = t.getAttribute("data-tab") === view;
+        t.classList.toggle("bg-light-primary", active);
+        t.classList.toggle("text-light-on-primary", active);
+        t.classList.toggle("bg-light-surface-container-lowest", !active);
+        t.classList.toggle("text-light-on-surface-variant", !active);
+      });
+    }
+
+    function togglePassword(id, btn) {
+      const inp = document.getElementById(id);
+      const isPass = inp.type === "password";
+      inp.type = isPass ? "text" : "password";
+      btn.querySelector("span").textContent = isPass ? "visibility_off" : "visibility";
+    }
+
+    function handleSignIn(e) {
+      e.preventDefault();
+      const id = document.getElementById("signinIdentifier").value.trim();
+      const pw = document.getElementById("signinPassword").value;
+      const idOk = id.length >= 5;
+      const pwOk = pw.length >= 6;
+      document.getElementById("signinIdentifierErr").classList.toggle("hidden", idOk);
+      document.getElementById("signinPasswordErr").classList.toggle("hidden", pwOk);
+      document.getElementById("signinErrorBanner").classList.toggle("hidden", idOk && pwOk);
+      if (!idOk || !pwOk) return;
+      const btn = document.getElementById("signinBtn");
+      btn.disabled = true;
+      document.getElementById("signinSpinner").classList.remove("hidden");
+      setTimeout(() => { window.location.href = "../overview/Overview.html"; }, 650);
+    }
+
+    function handleForgot(e) {
+      e.preventDefault();
+      const val = document.getElementById("forgotInput").value.trim();
+      document.getElementById("forgotErr").classList.toggle("hidden", val.length >= 4);
+      if (val.length >= 4) document.getElementById("forgotSuccess").classList.remove("hidden");
+    }
+
+    function handleReset(e) {
+      e.preventDefault();
+      const p1 = document.getElementById("resetPass1").value;
+      const p2 = document.getElementById("resetPass2").value;
+      const ok = p1.length >= 8 && p1 === p2;
+      document.getElementById("resetErr").classList.toggle("hidden", ok);
+      if (ok) {
+        document.getElementById("resetSuccess").classList.remove("hidden");
+        setTimeout(() => switchAuthView("signin"), 1200);
+      }
+    }
+
+    function handleSignup(e) {
+      e.preventDefault();
+      const ok = document.getElementById("suName").value.trim() && document.getElementById("suEmail").value.trim() &&
+        document.getElementById("suPhone").value.trim() && document.getElementById("suPass1").value.length >= 8 &&
+        document.getElementById("suPass1").value === document.getElementById("suPass2").value && document.getElementById("suTerms").checked;
+      document.getElementById("suErr").classList.toggle("hidden", !!ok);
+      if (ok) switchAuthView("verify");
+    }
+
+    function handleVerify(e) {
+      e.preventDefault();
+      const code = document.getElementById("otpInput").value.trim();
+      const ok = code === "123456";
+      document.getElementById("otpErr").classList.toggle("hidden", ok);
+      if (ok) {
+        document.getElementById("otpSuccess").classList.remove("hidden");
+        setTimeout(() => { window.location.href = "../overview/Overview.html"; }, 900);
+      }
+    }
+
+    let timerInt;
+    function startResendTimer() {
+      let s = 30;
+      const btn = document.getElementById("resendBtn");
+      btn.disabled = true;
+      btn.textContent = "Resend code (" + s + "s)";
+      clearInterval(timerInt);
+      timerInt = setInterval(() => {
+        s--;
+        if (s <= 0) {
+          clearInterval(timerInt);
+          btn.disabled = false;
+          btn.textContent = "Resend code";
+        } else {
+          btn.textContent = "Resend code (" + s + "s)";
+        }
+      }, 1000);
+    }
+  </script>
+
+
+</body></html>

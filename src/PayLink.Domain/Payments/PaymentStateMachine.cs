@@ -7,10 +7,10 @@ public static class PaymentStateMachine
     public static bool CanTransition(PaymentState current, PaymentState next) => (current, next) switch
     {
         (PaymentState.Initiated, PaymentState.FundsHeld or PaymentState.Rejected) => true,
-        (PaymentState.FundsHeld, PaymentState.SentToBiller) => true,
+        (PaymentState.FundsHeld, PaymentState.SentToBiller or PaymentState.Failed) => true,
+        (PaymentState.Failed, PaymentState.Refunded) => true,
         (PaymentState.SentToBiller, PaymentState.Completed or PaymentState.Failed or PaymentState.Unknown) => true,
         (PaymentState.Unknown, PaymentState.Completed or PaymentState.Failed) => true,
-        (PaymentState.Failed, PaymentState.Refunded) => true,
         _ => false
     };
 

@@ -1,7 +1,9 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Data.SqlClient;
+using PayLink.Application.Persistence;
 using PayLink.Application.Payments;
 using PayLink.Domain.Payments;
+using PayLink.Domain.Wallet;
 
 namespace PayLink.Infrastructure.Persistence;
 
@@ -21,13 +23,32 @@ public sealed class PaymentRepository(PayLinkDbContext db) : IPaymentRepository
         => db.IdempotencyRecords.SingleOrDefaultAsync(x => x.CustomerId == customerId && x.OperationType == operation && x.Key == key, cancellationToken);
 
     public Task<Payment?> GetPaymentAsync(Guid paymentId, CancellationToken cancellationToken)
-        => db.Payments.Include("_history").SingleOrDefaultAsync(x => x.Id == paymentId, cancellationToken);
+        => db.Payments.Include(x => x.History).SingleOrDefaultAsync(x => x.Id == paymentId, cancellationToken);
 
     public async Task ReloadPaymentAsync(Payment payment, CancellationToken cancellationToken)
         => await db.Entry(payment).ReloadAsync(cancellationToken);
 
     public Task<Payment?> GetByReferenceAsync(string reference, CancellationToken cancellationToken)
-        => db.Payments.Include("_history").SingleOrDefaultAsync(x => x.Reference == reference, cancellationToken);
+        => db.Payments.Include(x => x.History).SingleOrDefaultAsync(x => x.Reference == reference, cancellationToken);
+
+    public Task<Payment?> GetPersistedByReferenceAsync(string reference, CancellationToken cancellationToken)
+        => db.Payments.AsNoTracking().Include(x => x.History).SingleOrDefaultAsync(x => x.Reference == reference, cancellationToken);
+
+    public async Task<IReadOnlyList<AdminPaymentSummary>> ListRecentForAdminAsync(int take, CancellationToken cancellationToken)
+        => await (from payment in db.Payments.AsNoTracking()
+                  join biller in db.Billers.AsNoTracking() on payment.BillerId equals biller.Id
+                  join service in db.BillerServices.AsNoTracking() on payment.ServiceId equals service.Id
+                  orderby payment.CreatedAt descending
+                  select new AdminPaymentSummary(payment.Id, payment.Reference, payment.CustomerId,
+                      biller.Code, service.Code, payment.Status, payment.PrincipalAmount, payment.FeeAmount,
+                      payment.TotalAmount, payment.Currency,
+                      db.FundHolds.Where(hold => hold.PaymentReference == payment.Reference)
+                          .Select(hold => (HoldStatus?)hold.Status).FirstOrDefault(), payment.FailureReason,
+                      payment.History.Where(change => change.To == payment.Status)
+                          .OrderByDescending(change => change.ChangedAt).Select(change => change.Reason).FirstOrDefault(),
+                      payment.CreatedAt, payment.UpdatedAt))
+            .Take(Math.Clamp(take, 1, 200))
+            .ToListAsync(cancellationToken);
 
     public async Task<decimal> GetDailyPrincipalExposureAsync(Guid customerId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
         => await db.Payments.AsNoTracking().Where(x => x.CustomerId == customerId && x.CreatedAt >= from && x.CreatedAt < to &&
@@ -65,5 +86,16 @@ public sealed class PaymentRepository(PayLinkDbContext db) : IPaymentRepository
         }
     }
 
-    public Task SaveChangesAsync(CancellationToken cancellationToken) => db.SaveChangesAsync(cancellationToken);
+    public async Task SaveChangesAsync(CancellationToken cancellationToken)
+    {
+        try { await db.SaveChangesAsync(cancellationToken); }
+        catch (DbUpdateConcurrencyException exception)
+        {
+            var conflictingEntities = exception.Entries
+                .Select(entry => entry.Metadata.ClrType.Name)
+                .Distinct()
+                .ToArray();
+            throw new PaymentConcurrencyException(exception, conflictingEntities);
+        }
+    }
 }

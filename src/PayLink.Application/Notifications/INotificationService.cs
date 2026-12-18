@@ -38,6 +38,9 @@ public interface INotificationRepository
 {
     Task<bool> ExistsAsync(string paymentReference, string eventKind, CancellationToken cancellationToken);
     Task<IReadOnlyList<NotificationMessage>> ListForPaymentAsync(string paymentReference, CancellationToken cancellationToken);
+    Task<IReadOnlyList<NotificationMessage>> ListForCustomerAsync(Guid customerId, CancellationToken cancellationToken);
+    Task<bool> MarkReadAsync(Guid customerId, Guid notificationId, CancellationToken cancellationToken);
+    Task<int> MarkAllReadAsync(Guid customerId, CancellationToken cancellationToken);
     void Add(NotificationMessage message);
     Task SaveChangesAsync(CancellationToken cancellationToken);
 }
