@@ -6,7 +6,11 @@ public sealed class Wallet
     private Wallet() { }
     public Wallet(Guid id, Guid customerId, DateTimeOffset createdAt)
     {
-        if (id == Guid.Empty || customerId == Guid.Empty) throw new ArgumentException("Wallet and owner IDs are required.");
+        if (id == Guid.Empty || customerId == Guid.Empty)
+        {
+            throw new ArgumentException("Wallet and owner IDs are required.");
+        }
+
         Id = id;
         CustomerId = customerId;
         PublicIdentifier = WalletIdentifierGenerator.Create();

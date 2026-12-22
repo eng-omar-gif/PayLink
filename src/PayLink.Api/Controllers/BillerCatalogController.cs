@@ -44,7 +44,11 @@ public sealed class BillerCatalogController(IBillerCatalogService catalog) : Con
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status503ServiceUnavailable)]
     public async Task<ActionResult<BillerCatalogDto>> AddBiller([FromBody] AdminAddBillerBody request, CancellationToken cancellationToken)
     {
-        if (!TryGetAdministrator(out var actorId, out var denied)) return denied!;
+        if (!TryGetAdministrator(out var actorId, out var denied))
+        {
+            return denied!;
+        }
+
         var result = await catalog.AddBillerAsync(request.Biller, actorId, request.Reason, cancellationToken);
         return result.Succeeded ? CreatedAtAction(nameof(ListActive), new { }, result.Value) : ServiceFailure(result.ErrorCode!, result.Error!);
     }
@@ -63,7 +67,11 @@ public sealed class BillerCatalogController(IBillerCatalogService catalog) : Con
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status503ServiceUnavailable)]
     public async Task<ActionResult<BillerCatalogDto>> UpdateBiller(string code, [FromBody] AdminUpdateBillerBody request, CancellationToken cancellationToken)
     {
-        if (!TryGetAdministrator(out var actorId, out var denied)) return denied!;
+        if (!TryGetAdministrator(out var actorId, out var denied))
+        {
+            return denied!;
+        }
+
         var result = await catalog.UpdateBillerAsync(code, request.Biller, actorId, request.Reason, cancellationToken);
         return result.Succeeded ? Ok(result.Value) : ServiceFailure(result.ErrorCode!, result.Error!);
     }
@@ -81,7 +89,11 @@ public sealed class BillerCatalogController(IBillerCatalogService catalog) : Con
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status503ServiceUnavailable)]
     public async Task<ActionResult<BillerCatalogDto>> DisableBiller(string code, [FromBody] AdminReasonBody request, CancellationToken cancellationToken)
     {
-        if (!TryGetAdministrator(out var actorId, out var denied)) return denied!;
+        if (!TryGetAdministrator(out var actorId, out var denied))
+        {
+            return denied!;
+        }
+
         var result = await catalog.DisableBillerAsync(code, actorId, request.Reason, cancellationToken);
         return result.Succeeded ? Ok(result.Value) : ServiceFailure(result.ErrorCode!, result.Error!);
     }
@@ -100,7 +112,11 @@ public sealed class BillerCatalogController(IBillerCatalogService catalog) : Con
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status503ServiceUnavailable)]
     public async Task<ActionResult<BillerServiceDto>> AddService(string billerCode, [FromBody] AdminAddServiceBody request, CancellationToken cancellationToken)
     {
-        if (!TryGetAdministrator(out var actorId, out var denied)) return denied!;
+        if (!TryGetAdministrator(out var actorId, out var denied))
+        {
+            return denied!;
+        }
+
         var result = await catalog.AddServiceAsync(billerCode, request.Service, actorId, request.Reason, cancellationToken);
         return result.Succeeded ? StatusCode(StatusCodes.Status201Created, result.Value) : ServiceFailure(result.ErrorCode!, result.Error!);
     }
@@ -120,7 +136,11 @@ public sealed class BillerCatalogController(IBillerCatalogService catalog) : Con
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status503ServiceUnavailable)]
     public async Task<ActionResult<BillerServiceDto>> UpdateService(string billerCode, string serviceCode, [FromBody] AdminUpdateServiceBody request, CancellationToken cancellationToken)
     {
-        if (!TryGetAdministrator(out var actorId, out var denied)) return denied!;
+        if (!TryGetAdministrator(out var actorId, out var denied))
+        {
+            return denied!;
+        }
+
         var result = await catalog.UpdateServiceAsync(billerCode, serviceCode, request.Service, actorId, request.Reason, cancellationToken);
         return result.Succeeded ? Ok(result.Value) : ServiceFailure(result.ErrorCode!, result.Error!);
     }
@@ -139,7 +159,11 @@ public sealed class BillerCatalogController(IBillerCatalogService catalog) : Con
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status503ServiceUnavailable)]
     public async Task<ActionResult<BillerServiceDto>> DisableService(string billerCode, string serviceCode, [FromBody] AdminReasonBody request, CancellationToken cancellationToken)
     {
-        if (!TryGetAdministrator(out var actorId, out var denied)) return denied!;
+        if (!TryGetAdministrator(out var actorId, out var denied))
+        {
+            return denied!;
+        }
+
         var result = await catalog.DisableServiceAsync(billerCode, serviceCode, actorId, request.Reason, cancellationToken);
         return result.Succeeded ? Ok(result.Value) : ServiceFailure(result.ErrorCode!, result.Error!);
     }

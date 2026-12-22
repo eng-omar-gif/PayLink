@@ -9,7 +9,9 @@ public static class WalletIdentifierGenerator
     {
         Span<char> digits = stackalloc char[16];
         for (var index = 0; index < digits.Length; index++)
+        {
             digits[index] = (char)('0' + RandomNumberGenerator.GetInt32(0, 10));
+        }
 
         return new string(digits);
     }

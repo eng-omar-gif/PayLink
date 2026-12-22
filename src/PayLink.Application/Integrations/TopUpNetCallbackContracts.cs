@@ -25,7 +25,7 @@ public interface ITopUpNetCallbackService
 }
 
 /// <summary>Outcome states returned by the Payment Processing callback handler.</summary>
-public enum PaymentOutcomeHandlingDisposition { Applied, AlreadyFinal, Unmatched }
+public enum PaymentOutcomeHandlingDisposition { Applied, AlreadyFinal, Unmatched, RetryRequired }
 
 /// <summary>Contract owned by Payment Processing for correlated, once-only final outcome application.</summary>
 public interface ITopUpNetPaymentOutcomeHandler

@@ -8,7 +8,11 @@ public sealed class SupportTicket
 
     public SupportTicket(Guid id, Guid customerId, string category, string subject, string message, DateTimeOffset createdAt)
     {
-        if (id == Guid.Empty || customerId == Guid.Empty) throw new ArgumentException("Ticket and customer identifiers are required.");
+        if (id == Guid.Empty || customerId == Guid.Empty)
+        {
+            throw new ArgumentException("Ticket and customer identifiers are required.");
+        }
+
         Id = id;
         CustomerId = customerId;
         Category = Required(category, 40, nameof(category));
@@ -29,7 +33,10 @@ public sealed class SupportTicket
     private static string Required(string value, int maxLength, string parameter)
     {
         if (string.IsNullOrWhiteSpace(value) || value.Trim().Length > maxLength)
+        {
             throw new ArgumentException($"{parameter} is required and must be at most {maxLength} characters.", parameter);
+        }
+
         return value.Trim();
     }
 }

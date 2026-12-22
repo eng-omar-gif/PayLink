@@ -13,7 +13,11 @@ public sealed class NotificationsController(INotificationService notifications, 
     [HttpGet("payments/{paymentReference}")]
     public async Task<ActionResult> ForPayment(string paymentReference, CancellationToken cancellationToken)
     {
-        if (!TryGetStaff(false, out _, out var denied)) return denied!;
+        if (!TryGetStaff(false, out _, out var denied))
+        {
+            return denied!;
+        }
+
         return Ok(await notifications.ListForPaymentAsync(paymentReference, cancellationToken));
     }
 
@@ -21,7 +25,11 @@ public sealed class NotificationsController(INotificationService notifications, 
     [HttpPost("simulate/{channel}/{down:bool}")]
     public ActionResult Simulate(NotificationChannel channel, bool down)
     {
-        if (!TryGetStaff(true, out _, out var denied)) return denied!;
+        if (!TryGetStaff(true, out _, out var denied))
+        {
+            return denied!;
+        }
+
         switches.SetDown(channel, down);
         return Ok(new { channel = channel.ToString(), down });
     }

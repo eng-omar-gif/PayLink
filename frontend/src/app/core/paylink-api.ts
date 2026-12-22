@@ -33,7 +33,7 @@ export interface BillerService {
   id: string; billerCode: string; code: string; name: string; category: string; amountMode: string;
   minimumAmount: number; maximumAmount: number; isActive: boolean; requiredFields: BillerField[];
 }
-export interface Biller { id: string; code: string; name: string; services: BillerService[]; }
+export interface Biller { id: string; code: string; name: string; services: BillerService[]; protocolType: string; responseMode: string; adapterKey: string; requestTimeoutSeconds: number; }
 export interface Quote {
   quoteId: string; billerCode: string; serviceCode: string; principalAmount: number;
   serviceFee: number; totalAmount: number; currency: string; createdAt: string; expiresAt: string;
@@ -80,6 +80,22 @@ export class PayLinkApi {
   }
   disableBiller(code: string, reason: string): Observable<Biller> {
     return this.request(this.http.post<Biller>(`${this.base}/admin/billers/${encodeURIComponent(code)}/disable`, { reason }));
+  }
+  addBiller(biller: Omit<Biller, 'id' | 'services'>, reason: string): Observable<Biller> {
+    return this.request(this.http.post<Biller>(`${this.base}/admin/billers`, { biller, reason }));
+  }
+  updateBiller(code: string, biller: Omit<Biller, 'id' | 'code' | 'services'>, reason: string): Observable<Biller> {
+    return this.request(this.http.put<Biller>(`${this.base}/admin/billers/${encodeURIComponent(code)}`, { biller, reason }));
+  }
+  addBillerService(billerCode: string, service: Omit<BillerService, 'id' | 'billerCode' | 'isActive'>, reason: string): Observable<BillerService> {
+    return this.request(this.http.post<BillerService>(`${this.base}/admin/billers/${encodeURIComponent(billerCode)}/services`, { service, reason }));
+  }
+  updateBillerService(billerCode: string, serviceCode: string,
+    service: Omit<BillerService, 'id' | 'billerCode' | 'code' | 'isActive'>, reason: string): Observable<BillerService> {
+    return this.request(this.http.put<BillerService>(`${this.base}/admin/billers/${encodeURIComponent(billerCode)}/services/${encodeURIComponent(serviceCode)}`, { service, reason }));
+  }
+  disableBillerService(billerCode: string, serviceCode: string, reason: string): Observable<BillerService> {
+    return this.request(this.http.post<BillerService>(`${this.base}/admin/billers/${encodeURIComponent(billerCode)}/services/${encodeURIComponent(serviceCode)}/disable`, { reason }));
   }
   adminDifferences(status = 'Open'): Observable<ReconciliationDifference[]> {
     return this.request(this.http.get<ReconciliationDifference[]>(`${this.base}/admin/reconciliation/differences`, { params: { status } }));

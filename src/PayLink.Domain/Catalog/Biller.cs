@@ -19,14 +19,22 @@ public sealed class Biller
     /// <exception cref="ArgumentException">A required string is empty or timeout is invalid.</exception>
     public Biller(Guid id, string code, string name, string protocolType, string responseMode, string adapterKey, int requestTimeoutSeconds)
     {
-        if (id == Guid.Empty) throw new ArgumentException("Biller id is required.", nameof(id));
+        if (id == Guid.Empty)
+        {
+            throw new ArgumentException("Biller id is required.", nameof(id));
+        }
+
         Id = id;
         Code = Required(code, nameof(code), 30).ToUpperInvariant();
         Name = Required(name, nameof(name), 100);
         ProtocolType = Required(protocolType, nameof(protocolType), 15);
         ResponseMode = Required(responseMode, nameof(responseMode), 15);
         AdapterKey = Required(adapterKey, nameof(adapterKey), 60);
-        if (requestTimeoutSeconds is < 1 or > 255) throw new ArgumentOutOfRangeException(nameof(requestTimeoutSeconds));
+        if (requestTimeoutSeconds is < 1 or > 255)
+        {
+            throw new ArgumentOutOfRangeException(nameof(requestTimeoutSeconds));
+        }
+
         RequestTimeoutSeconds = requestTimeoutSeconds;
         IsActive = true;
     }
@@ -62,7 +70,11 @@ public sealed class Biller
         ProtocolType = Required(protocolType, nameof(protocolType), 15);
         ResponseMode = Required(responseMode, nameof(responseMode), 15);
         AdapterKey = Required(adapterKey, nameof(adapterKey), 60);
-        if (requestTimeoutSeconds is < 1 or > 255) throw new ArgumentOutOfRangeException(nameof(requestTimeoutSeconds));
+        if (requestTimeoutSeconds is < 1 or > 255)
+        {
+            throw new ArgumentOutOfRangeException(nameof(requestTimeoutSeconds));
+        }
+
         RequestTimeoutSeconds = requestTimeoutSeconds;
     }
 
@@ -78,7 +90,10 @@ public sealed class Biller
     {
         ArgumentNullException.ThrowIfNull(service);
         if (_services.Any(item => string.Equals(item.Code, service.Code, StringComparison.OrdinalIgnoreCase)))
+        {
             throw new ArgumentException("Service code already exists for this biller.", nameof(service));
+        }
+
         service.AssignBiller(Id);
         _services.Add(service);
     }
@@ -91,7 +106,10 @@ public sealed class Biller
     private static string Required(string value, string parameter, int maxLength)
     {
         if (string.IsNullOrWhiteSpace(value) || value.Trim().Length > maxLength)
+        {
             throw new ArgumentException($"{parameter} is required and must not exceed {maxLength} characters.", parameter);
+        }
+
         return value.Trim();
     }
 }

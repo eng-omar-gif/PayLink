@@ -4,6 +4,26 @@ namespace PayLink.UnitTests.Payments;
 
 public sealed class PaymentStateMachineTests
 {
+    [Fact]
+    public void Unknown_payment_schedules_three_status_checks_then_stops()
+    {
+        var payment = new Payment(Guid.NewGuid(), "P-2", Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), 10m, 2.5m, "EGP", DateTimeOffset.UtcNow);
+        var start = DateTimeOffset.Parse("2026-12-18T10:00:00Z");
+        payment.TransitionTo(PaymentState.FundsHeld, start);
+        payment.TransitionTo(PaymentState.SentToBiller, start);
+        payment.TransitionTo(PaymentState.Unknown, start);
+        var delays = new[] { TimeSpan.FromMinutes(1), TimeSpan.FromMinutes(5), TimeSpan.FromMinutes(15) };
+
+        Assert.Equal(start.AddMinutes(1), payment.NextStatusRequeryAt);
+        Assert.True(payment.RecordStatusRequery(start.AddMinutes(1), delays));
+        Assert.Equal(start.AddMinutes(6), payment.NextStatusRequeryAt);
+        Assert.True(payment.RecordStatusRequery(start.AddMinutes(6), delays));
+        Assert.Equal(start.AddMinutes(21), payment.NextStatusRequeryAt);
+        Assert.True(payment.RecordStatusRequery(start.AddMinutes(21), delays));
+        Assert.Null(payment.NextStatusRequeryAt);
+        Assert.False(payment.RecordStatusRequery(start.AddMinutes(40), delays));
+    }
+
     [Theory]
     [InlineData(PaymentState.Initiated, PaymentState.FundsHeld)]
     [InlineData(PaymentState.Initiated, PaymentState.Rejected)]

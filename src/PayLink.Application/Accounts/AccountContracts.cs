@@ -25,4 +25,6 @@ public interface IAccountService
     Task<OperationResult<CustomerAccountDto>> UpdateProfileAsync(Guid customerId, UpdateCustomerProfileRequest request, CancellationToken cancellationToken = default);
     Task<OperationResult<bool>> ChangePasswordAsync(Guid customerId, ChangeCustomerPasswordRequest request, CancellationToken cancellationToken = default);
     Task<OperationResult<CustomerAccountDto>> ApproveVerificationAsync(Guid customerId, VerificationApproval approval, CancellationToken cancellationToken = default);
+    Task<OperationResult<bool>> SetStatusAsync(Guid customerId, AccountStatus status, CancellationToken cancellationToken = default);
+    Task<OperationResult<bool>> SetAgentStatusAsync(Guid customerId, bool isAgent, CancellationToken cancellationToken = default);
 }

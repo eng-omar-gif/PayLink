@@ -11,7 +11,13 @@ public sealed class AccountsController(IAccountService accounts) : ControllerBas
     public async Task<IActionResult> Register(RegisterCustomerRequest request, CancellationToken cancellationToken)
     {
         var result = await accounts.RegisterAsync(request, cancellationToken);
-        if (!result.Succeeded) return result.ErrorCode == "duplicate_customer" ? Conflict(new { result.ErrorCode, result.Error }) : BadRequest(new { result.ErrorCode, result.Error });
+        if (!result.Succeeded)
+        {
+            return result.ErrorCode == "duplicate_customer"
+                ? Conflict(new { result.ErrorCode, result.Error })
+                : BadRequest(new { result.ErrorCode, result.Error });
+        }
+
         return CreatedAtAction(nameof(Get), new { customerId = result.Value!.CustomerId }, result.Value);
     }
 
@@ -23,7 +29,12 @@ public sealed class AccountsController(IAccountService accounts) : ControllerBas
     public async Task<IActionResult> ApproveVerification(Guid customerId, VerificationApproval approval, CancellationToken cancellationToken)
     {
         var result = await accounts.ApproveVerificationAsync(customerId, approval, cancellationToken);
-        if (result.Succeeded) return Ok(result.Value);
-        return result.ErrorCode == "not_found" ? NotFound(new { result.ErrorCode, result.Error }) : BadRequest(new { result.ErrorCode, result.Error });
+        if (result.Succeeded)
+        {
+            return Ok(result.Value);
+        }
+        return result.ErrorCode == "not_found"
+            ? NotFound(new { result.ErrorCode, result.Error })
+            : BadRequest(new { result.ErrorCode, result.Error });
     }
 }

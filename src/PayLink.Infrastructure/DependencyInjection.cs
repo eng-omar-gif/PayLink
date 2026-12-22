@@ -48,6 +48,9 @@ public static class DependencyInjection
         services.AddScoped<IBillerCatalogRepository, BillerCatalogRepository>();
         services.AddScoped<IBillerCallbackInboxRepository, BillerCallbackInboxRepository>();
         services.AddScoped<ISupportTicketRepository, SupportTicketRepository>();
+        services.AddScoped<IRefundRepository, RefundRepository>();
+        services.AddScoped<IAdminBusinessRuleService, AdminBusinessRuleService>();
+        services.AddScoped<PayLink.Application.Catalog.IBillerCatalogAuditSink, AdminAuditRepository>();
     }
 
     private static void AddAccountsWalletAndSupport(IServiceCollection services)
@@ -64,11 +67,13 @@ public static class DependencyInjection
         services.AddScoped<IAccountService, AccountService>();
         services.AddScoped<IWalletService, WalletService>();
         services.AddScoped<ISupportService, SupportService>();
+        services.AddScoped<IRefundService, RefundService>();
     }
 
     private static void AddCatalogAndFees(IServiceCollection services, IConfiguration configuration)
     {
         services.AddScoped<IBillerCatalogService, BillerCatalogService>();
+        services.AddSingleton<RuntimeBusinessRuleStore>();
         services.AddSingleton<IFeeRuleProvider, ConfigurationFeeRuleProvider>();
         services.AddSingleton(new CommissionRule(
             configuration.GetValue("BusinessRules:CommissionRate", 0.40m)));
@@ -94,7 +99,8 @@ public static class DependencyInjection
         services.AddScoped<IFraudCheckService, FraudCheckService>();
         services.AddSingleton(new PaymentProcessingSettings(
             TimeSpan.FromSeconds(configuration.GetValue("BusinessRules:BillerTimeoutSeconds", 10))));
-        services.AddSingleton<IDailyPaymentLimitPolicy, ConfigurationDailyPaymentLimitPolicy>();
+        services.AddSingleton<IDailyPaymentLimitPolicy>(sp => new ConfigurationDailyPaymentLimitPolicy(
+            sp.GetRequiredService<IConfiguration>(), sp.GetRequiredService<RuntimeBusinessRuleStore>()));
         services.AddSingleton(TimeProvider.System);
     }
 
@@ -203,7 +209,7 @@ public static class DependencyInjection
     }
 }
 
-internal sealed class ConfigurationDailyPaymentLimitPolicy(IConfiguration configuration)
+internal sealed class ConfigurationDailyPaymentLimitPolicy(IConfiguration configuration, RuntimeBusinessRuleStore store)
     : IDailyPaymentLimitPolicy
 {
     public decimal GetLimit(PayLink.Domain.Accounts.VerificationLevel level)
@@ -211,8 +217,10 @@ internal sealed class ConfigurationDailyPaymentLimitPolicy(IConfiguration config
         var key = level == PayLink.Domain.Accounts.VerificationLevel.Verified
             ? "Verified"
             : "Basic";
-        var amount = configuration.GetValue<decimal?>(
-            $"BusinessRules:DailyPaymentLimits:{key}");
+        var amount = decimal.TryParse(store.Get($"DailyPaymentLimits:{key}"), System.Globalization.NumberStyles.Number,
+                System.Globalization.CultureInfo.InvariantCulture, out var overrideAmount)
+            ? overrideAmount
+            : configuration.GetValue<decimal?>( $"BusinessRules:DailyPaymentLimits:{key}");
 
         return amount is > 0m
             ? amount.Value

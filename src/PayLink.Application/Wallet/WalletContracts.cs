@@ -24,6 +24,9 @@ public interface IWalletService
     Task<TransactionHistoryDto?> GetTransactionHistoryAsync(Guid customerId, int page = 1, int pageSize = 50, CancellationToken cancellationToken = default);
     Task<OperationResult<LedgerEntryDto>> FundSimulatedCardAsync(FundingRequest request, CancellationToken cancellationToken = default);
     Task<OperationResult<LedgerEntryDto>> FundAgentCashAsync(AgentCashFundingRequest request, CancellationToken cancellationToken = default);
+    Task<OperationResult<LedgerEntryDto>> CreditRefundAsync(Guid customerId, decimal amount, string reference, Guid actorId, CancellationToken cancellationToken = default);
+    Task<OperationResult<LedgerEntryDto>> CreditAgentCommissionAsync(Guid agentCustomerId, decimal amount, string reference, Guid actorId, CancellationToken cancellationToken = default);
+    Task<OperationResult<bool>> GrantAgentPaymentConsentAsync(Guid customerId, Guid agentCustomerId, string consentReference, CancellationToken cancellationToken = default);
     Task<OperationResult<WalletTransferDto>> SendTransferAsync(WalletTransferRequest request, CancellationToken cancellationToken = default);
     Task<OperationResult<HoldOperationDto>> PlaceHoldAsync(HoldRequest request, CancellationToken cancellationToken = default);
     Task<OperationResult<HoldOperationDto>> CaptureHoldAsync(Guid customerId, string paymentReference, Guid actorId, CancellationToken cancellationToken = default);

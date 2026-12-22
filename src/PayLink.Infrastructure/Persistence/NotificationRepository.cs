@@ -20,11 +20,19 @@ public sealed class NotificationRepository(PayLinkDbContext db) : INotificationR
     public async Task<bool> MarkReadAsync(Guid customerId, Guid notificationId, CancellationToken cancellationToken)
     {
         var message = await db.NotificationMessages.SingleOrDefaultAsync(x => x.CustomerId == customerId && x.Id == notificationId, cancellationToken);
-        if (message is null) return false;
+        if (message is null)
+        {
+            return false;
+        }
+
         var related = await db.NotificationMessages.Where(x => x.CustomerId == customerId
             && x.PaymentReference == message.PaymentReference && x.EventKind == message.EventKind && !x.IsRead)
             .ToListAsync(cancellationToken);
-        foreach (var item in related) item.MarkRead();
+        foreach (var item in related)
+        {
+            item.MarkRead();
+        }
+
         await db.SaveChangesAsync(cancellationToken);
         return true;
     }
@@ -32,7 +40,11 @@ public sealed class NotificationRepository(PayLinkDbContext db) : INotificationR
     public async Task<int> MarkAllReadAsync(Guid customerId, CancellationToken cancellationToken)
     {
         var messages = await db.NotificationMessages.Where(x => x.CustomerId == customerId && !x.IsRead).ToListAsync(cancellationToken);
-        foreach (var message in messages) message.MarkRead();
+        foreach (var message in messages)
+        {
+            message.MarkRead();
+        }
+
         await db.SaveChangesAsync(cancellationToken);
         return messages.Count;
     }

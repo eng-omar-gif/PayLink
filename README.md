@@ -48,7 +48,7 @@ git clone <repository-url>
 cd PayLink
 ```
 
-Start the application and database:
+Start the API, SQL Server, and the three-protocol mock-biller host:
 
 ```bash
 docker compose up --build
@@ -60,6 +60,7 @@ The services will be available at:
 | ---------- | --------------------- |
 | API        | http://localhost:8080 |
 | SQL Server | localhost:1433        |
+| Mock billers | internal Compose network, port 5224 |
 
 The database is configured automatically by Docker Compose.
 

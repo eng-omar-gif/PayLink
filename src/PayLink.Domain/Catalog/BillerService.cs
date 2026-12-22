@@ -19,7 +19,11 @@ public sealed class BillerService
     /// <returns>The service definition.</returns>
     public BillerService(Guid id, string code, string name, string category, string amountMode, decimal minimumAmount, decimal maximumAmount, IEnumerable<BillerServiceField> requiredFields)
     {
-        if (id == Guid.Empty) throw new ArgumentException("Service id is required.", nameof(id));
+        if (id == Guid.Empty)
+        {
+            throw new ArgumentException("Service id is required.", nameof(id));
+        }
+
         Id = id;
         Code = Required(code, nameof(code), 40).ToUpperInvariant();
         Name = Required(name, nameof(name), 100);
@@ -79,7 +83,10 @@ public sealed class BillerService
     {
         ArgumentNullException.ThrowIfNull(fields);
         _requiredFields.Clear();
-        foreach (var field in fields) AddRequiredField(field);
+        foreach (var field in fields)
+        {
+            AddRequiredField(field);
+        }
     }
 
     /// <summary>Disables the service for new inquiries and payments.</summary>
@@ -89,8 +96,16 @@ public sealed class BillerService
 
     internal void AssignBiller(Guid billerId)
     {
-        if (billerId == Guid.Empty) throw new ArgumentException("Owning biller id is required.", nameof(billerId));
-        if (BillerId != Guid.Empty && BillerId != billerId) throw new InvalidOperationException("A service cannot be moved to another biller.");
+        if (billerId == Guid.Empty)
+        {
+            throw new ArgumentException("Owning biller id is required.", nameof(billerId));
+        }
+
+        if (BillerId != Guid.Empty && BillerId != billerId)
+        {
+            throw new InvalidOperationException("A service cannot be moved to another biller.");
+        }
+
         BillerId = billerId;
     }
 
@@ -104,10 +119,17 @@ public sealed class BillerService
         {
             if (!values.TryGetValue(field.Key, out var value) || string.IsNullOrWhiteSpace(value))
             {
-                if (!field.IsRequired) continue;
+                if (!field.IsRequired)
+                {
+                    continue;
+                }
+
                 return $"Missing required field: {field.DisplayName}.";
             }
-            if (!field.IsValid(value)) return $"Invalid value for field: {field.DisplayName}.";
+            if (!field.IsValid(value))
+            {
+                return $"Invalid value for field: {field.DisplayName}.";
+            }
         }
         return null;
     }
@@ -116,7 +138,10 @@ public sealed class BillerService
     {
         ArgumentNullException.ThrowIfNull(field);
         if (_requiredFields.Any(x => string.Equals(x.Key, field.Key, StringComparison.OrdinalIgnoreCase)))
+        {
             throw new ArgumentException("Required field keys must be unique within a service.", nameof(field));
+        }
+
         field.AssignService(Id);
         _requiredFields.Add(field);
     }
@@ -124,15 +149,23 @@ public sealed class BillerService
     private static void ValidateRange(decimal minimumAmount, decimal maximumAmount)
     {
         if (minimumAmount < 0m || decimal.Round(minimumAmount, 2) != minimumAmount)
+        {
             throw new ArgumentOutOfRangeException(nameof(minimumAmount), "Minimum amount must be a non-negative EGP amount with at most two decimal places.");
+        }
+
         if (maximumAmount <= minimumAmount || decimal.Round(maximumAmount, 2) != maximumAmount)
+        {
             throw new ArgumentOutOfRangeException(nameof(maximumAmount), "Maximum amount must exceed the minimum and have at most two decimal places.");
+        }
     }
 
     private static string Required(string value, string parameter, int maxLength)
     {
         if (string.IsNullOrWhiteSpace(value) || value.Trim().Length > maxLength)
+        {
             throw new ArgumentException($"{parameter} is required and must not exceed {maxLength} characters.", parameter);
+        }
+
         return value.Trim();
     }
 }
@@ -153,18 +186,43 @@ public sealed class BillerServiceField
     /// <param name="sortOrder">Display order.</param>
     public BillerServiceField(Guid id, string key, string displayName, string dataType, bool isRequired = true, string? validationPattern = null, int sortOrder = 0)
     {
-        if (id == Guid.Empty) throw new ArgumentException("Field id is required.", nameof(id));
+        if (id == Guid.Empty)
+        {
+            throw new ArgumentException("Field id is required.", nameof(id));
+        }
+
         Id = id;
         Key = Required(key, nameof(key), 40);
         DisplayName = Required(displayName, nameof(displayName), 100);
         DataType = Required(dataType, nameof(dataType), 15);
-        if (validationPattern is { Length: > 200 }) throw new ArgumentOutOfRangeException(nameof(validationPattern));
+        if (validationPattern is { Length: > 200 })
+        {
+            throw new ArgumentOutOfRangeException(nameof(validationPattern));
+        }
+
         if (validationPattern is not null)
         {
-            try { _ = System.Text.RegularExpressions.Regex.IsMatch(string.Empty, validationPattern, System.Text.RegularExpressions.RegexOptions.CultureInvariant, PatternValidationTimeout); }
-            catch (ArgumentException exception) { throw new ArgumentException("Field validation pattern must be a valid regular expression.", nameof(validationPattern), exception); }
+            try
+            {
+                _ = System.Text.RegularExpressions.Regex.IsMatch(
+                    string.Empty,
+                    validationPattern,
+                    System.Text.RegularExpressions.RegexOptions.CultureInvariant,
+                    PatternValidationTimeout);
+            }
+            catch (ArgumentException exception)
+            {
+                throw new ArgumentException(
+                    "Field validation pattern must be a valid regular expression.",
+                    nameof(validationPattern),
+                    exception);
+            }
         }
-        if (sortOrder is < 0 or > 255) throw new ArgumentOutOfRangeException(nameof(sortOrder));
+        if (sortOrder is < 0 or > 255)
+        {
+            throw new ArgumentOutOfRangeException(nameof(sortOrder));
+        }
+
         IsRequired = isRequired;
         ValidationPattern = validationPattern;
         SortOrder = sortOrder;
@@ -192,23 +250,52 @@ public sealed class BillerServiceField
     /// <returns>True if the value satisfies this field definition.</returns>
     public bool IsValid(string value)
     {
-        if (string.IsNullOrWhiteSpace(value)) return !IsRequired;
-        if (ValidationPattern is null) return true;
-        try { return System.Text.RegularExpressions.Regex.IsMatch(value, ValidationPattern, System.Text.RegularExpressions.RegexOptions.CultureInvariant, PatternValidationTimeout); }
-        catch (System.Text.RegularExpressions.RegexMatchTimeoutException) { return false; }
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            return !IsRequired;
+        }
+
+        if (ValidationPattern is null)
+        {
+            return true;
+        }
+
+        try
+        {
+            return System.Text.RegularExpressions.Regex.IsMatch(
+                value,
+                ValidationPattern,
+                System.Text.RegularExpressions.RegexOptions.CultureInvariant,
+                PatternValidationTimeout);
+        }
+        catch (System.Text.RegularExpressions.RegexMatchTimeoutException)
+        {
+            return false;
+        }
     }
 
     internal void AssignService(Guid serviceId)
     {
-        if (serviceId == Guid.Empty) throw new ArgumentException("Owning service id is required.", nameof(serviceId));
-        if (ServiceId != Guid.Empty && ServiceId != serviceId) throw new InvalidOperationException("A field cannot be moved to another service.");
+        if (serviceId == Guid.Empty)
+        {
+            throw new ArgumentException("Owning service id is required.", nameof(serviceId));
+        }
+
+        if (ServiceId != Guid.Empty && ServiceId != serviceId)
+        {
+            throw new InvalidOperationException("A field cannot be moved to another service.");
+        }
+
         ServiceId = serviceId;
     }
 
     private static string Required(string value, string parameter, int maxLength)
     {
         if (string.IsNullOrWhiteSpace(value) || value.Trim().Length > maxLength)
+        {
             throw new ArgumentException($"{parameter} is required and must not exceed {maxLength} characters.", parameter);
+        }
+
         return value.Trim();
     }
 }

@@ -36,11 +36,31 @@ public abstract class HttpBillerAdapterBase(HttpClient client, TimeSpan timeout,
 
     protected static string? ValidatePayment(BillerPaymentRequest request)
     {
-        if (request is null) return "Payment request is required.";
-        if (string.IsNullOrWhiteSpace(request.ServiceCode)) return "Service code is required.";
-        if (string.IsNullOrWhiteSpace(request.PaymentReference) || request.PaymentReference.Trim().Length > 100) return "Payment reference is required and must not exceed 100 characters.";
-        if (request.Amount <= 0m || decimal.Round(request.Amount, 2) != request.Amount) return "Payment amount must be positive EGP with at most two decimal places.";
-        if (request.CustomerInputs is null) return "Customer inputs are required.";
+        if (request is null)
+        {
+            return "Payment request is required.";
+        }
+
+        if (string.IsNullOrWhiteSpace(request.ServiceCode))
+        {
+            return "Service code is required.";
+        }
+
+        if (string.IsNullOrWhiteSpace(request.PaymentReference) || request.PaymentReference.Trim().Length > 100)
+        {
+            return "Payment reference is required and must not exceed 100 characters.";
+        }
+
+        if (request.Amount <= 0m || decimal.Round(request.Amount, 2) != request.Amount)
+        {
+            return "Payment amount must be positive EGP with at most two decimal places.";
+        }
+
+        if (request.CustomerInputs is null)
+        {
+            return "Customer inputs are required.";
+        }
+
         return null;
     }
 

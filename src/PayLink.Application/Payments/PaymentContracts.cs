@@ -9,7 +9,7 @@ public sealed record BillInquiryRequest(Guid CustomerId, string BillerCode, stri
 public sealed record BillInquiryResult(Guid QuoteId, string BillerCode, string ServiceCode,
     decimal PrincipalAmount, decimal ServiceFee, decimal TotalAmount, string Currency,
     DateTimeOffset CreatedAt, DateTimeOffset ExpiresAt);
-public sealed record ExecutePaymentRequest(Guid CustomerId, Guid QuoteId, string IdempotencyKey, Guid? AgentId = null);
+public sealed record ExecutePaymentRequest(Guid CustomerId, Guid QuoteId, string IdempotencyKey, Guid? AgentId = null, string? AgentConsentReference = null);
 public sealed record PaymentResult(Guid PaymentId, string PaymentReference, PaymentState Status,
     decimal PrincipalAmount, decimal FeeAmount, decimal TotalAmount, string Currency,
     string? BillerTransactionReference, string? FailureReason, DateTimeOffset UpdatedAt);
@@ -19,6 +19,9 @@ public sealed record AdminPaymentSummary(Guid PaymentId, string PaymentReference
     string BillerCode, string ServiceCode, PaymentState Status, decimal PrincipalAmount, decimal FeeAmount,
     decimal TotalAmount, string Currency, HoldStatus? FundsHoldStatus, string? FailureReason, string? LastStateReason,
     DateTimeOffset CreatedAt, DateTimeOffset UpdatedAt);
+public sealed record PaymentStatusQuery(string PaymentReference, string AdapterKey);
+public sealed record AdminDailyBillerTotals(string BillerCode, int PaymentCount, decimal FeesEarned,
+    decimal CommissionsPaid, int FailedCount);
 
 /// <summary>Payment use cases exposed to the API and inter-module callers.</summary>
 public interface IPaymentService
@@ -40,6 +43,8 @@ public interface IPaymentRepository
     Task ReloadPaymentAsync(Payment payment, CancellationToken cancellationToken);
     Task<Payment?> GetByReferenceAsync(string reference, CancellationToken cancellationToken);
     Task<Payment?> GetPersistedByReferenceAsync(string reference, CancellationToken cancellationToken);
+    Task<IReadOnlyList<PaymentStatusQuery>> ListDueForStatusRequeryAsync(DateTimeOffset at, int take, CancellationToken cancellationToken);
+    Task<IReadOnlyList<AdminDailyBillerTotals>> GetDailyTotalsAsync(DateTimeOffset fromInclusive, DateTimeOffset toExclusive, CancellationToken cancellationToken);
     Task<IReadOnlyList<AdminPaymentSummary>> ListRecentForAdminAsync(int take, CancellationToken cancellationToken);
     Task<decimal> GetDailyPrincipalExposureAsync(Guid customerId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken);
     Task<int> CountDistinctAttemptsSinceAsync(Guid customerId, DateTimeOffset since, CancellationToken cancellationToken);
@@ -66,18 +71,42 @@ public interface IFraudCheckService
 }
 
 /// <summary>Applies principal-based single, daily and rolling velocity limits.</summary>
-public sealed class FraudCheckService(FraudRuleSettings rules) : IFraudCheckService
+public sealed class FraudCheckService(FraudRuleSettings rules, PayLink.Application.Accounts.IDailyPaymentLimitPolicy? dailyLimitPolicy = null) : IFraudCheckService
 {
     public FraudAssessment Assess(FraudAssessmentRequest request, PayLink.Domain.Accounts.VerificationLevel verificationLevel)
     {
-        if (!request.AccountActive) return Block("account_inactive", "This account cannot make payments.");
-        if (request.VelocityBlockedUntil > request.EvaluatedAt) return Block("velocity_block", "Payment activity is temporarily blocked.");
-        if (request.PrincipalAmount < rules.MinimumPayment) return Block("below_minimum", $"Minimum payment is {rules.MinimumPayment:0.00} EGP.");
-        if (request.PrincipalAmount > rules.MaximumPayment) return Block("above_single_limit", $"Single-payment maximum is {rules.MaximumPayment:0.00} EGP.");
-        var dailyLimit = verificationLevel == PayLink.Domain.Accounts.VerificationLevel.Verified ? rules.VerifiedDailyLimit : rules.BasicDailyLimit;
-        if (request.DailyExposure + request.PrincipalAmount > dailyLimit) return Block("daily_limit_exceeded", $"Daily limit {dailyLimit:0.00} EGP exceeded.");
+        if (!request.AccountActive)
+        {
+            return Block("account_inactive", "This account cannot make payments.");
+        }
+
+        if (request.VelocityBlockedUntil > request.EvaluatedAt)
+        {
+            return Block("velocity_block", "Payment activity is temporarily blocked.");
+        }
+
+        if (request.PrincipalAmount < rules.MinimumPayment)
+        {
+            return Block("below_minimum", $"Minimum payment is {rules.MinimumPayment:0.00} EGP.");
+        }
+
+        if (request.PrincipalAmount > rules.MaximumPayment)
+        {
+            return Block("above_single_limit", $"Single-payment maximum is {rules.MaximumPayment:0.00} EGP.");
+        }
+
+        var dailyLimit = dailyLimitPolicy?.GetLimit(verificationLevel)
+            ?? (verificationLevel == PayLink.Domain.Accounts.VerificationLevel.Verified ? rules.VerifiedDailyLimit : rules.BasicDailyLimit);
+        if (request.DailyExposure + request.PrincipalAmount > dailyLimit)
+        {
+            return Block("daily_limit_exceeded", $"Daily limit {dailyLimit:0.00} EGP exceeded.");
+        }
+
         if (!request.IsIdempotentReplay && request.RecentDistinctAttempts >= rules.VelocityMaximumAttempts)
+        {
             return new(false, "velocity_block", "Payment activity is temporarily blocked.", true, request.EvaluatedAt.AddMinutes(rules.VelocityBlockMinutes));
+        }
+
         return new(true, null, null);
     }
 

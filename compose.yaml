@@ -19,6 +19,17 @@ services:
       ConnectionStrings__DefaultConnection: "Server=db,1433;Database=PayLink;User Id=sa;Password=PayLink_dev_SQL_2026!;Encrypt=False;TrustServerCertificate=True"
       Reconciliation__SettlementFolder: /app/settlement-files
       Database__MigrateOnStartup: "true"
+      BillerIntegrations__UseMockSimulator: "false"
+      BillerIntegrations__ElectroCo__PaymentEndpoint: http://mock-billers:5224/electroco/pay
+      BillerIntegrations__ElectroCo__InquiryEndpoint: http://mock-billers:5224/electroco/inquire
+      BillerIntegrations__ElectroCo__StatusEndpoint: http://mock-billers:5224/electroco/status
+      BillerIntegrations__AquaCo__PaymentEndpoint: http://mock-billers:5224/aquaco/pay
+      BillerIntegrations__AquaCo__InquiryEndpoint: http://mock-billers:5224/aquaco/inquire
+      BillerIntegrations__AquaCo__StatusEndpoint: http://mock-billers:5224/aquaco/status
+      BillerIntegrations__TopUpNet__PaymentEndpoint: http://mock-billers:5224/topupnet/pay
+      BillerIntegrations__TopUpNet__StatusEndpoint: http://mock-billers:5224/topupnet/status
+      BillerIntegrations__TopUpNet__CallbackUrl: http://api:8080/api/biller-callbacks/topupnet
+      BillerIntegrations__TopUpNet__CallbackSigningSecret: paylink-local-mock-topupnet-signing-key-change-for-deployment
 
     volumes:
       - ./settlement-files:/app/settlement-files:ro
@@ -26,6 +37,26 @@ services:
     depends_on:
       db:
         condition: service_healthy
+      mock-billers:
+        condition: service_healthy
+
+  mock-billers:
+    build:
+      context: .
+      dockerfile: Dockerfile.mock-billers
+    container_name: paylink-mock-billers
+    environment:
+      ASPNETCORE_URLS: http://+:5224
+      TopUpNet__CallbackSigningSecret: paylink-local-mock-topupnet-signing-key-change-for-deployment
+      TopUpNet__CallbackDelaySeconds: "120"
+    expose:
+      - "5224"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:5224/health || exit 1"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+      start_period: 10s
 
   db:
     image: mcr.microsoft.com/mssql/server:2022-latest

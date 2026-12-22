@@ -29,10 +29,17 @@ public sealed class FeeService(IFeeRuleProvider rules, CommissionRule commission
     {
         ArgumentNullException.ThrowIfNull(request);
         if (string.IsNullOrWhiteSpace(request.ServiceCode) || request.BillerId == Guid.Empty)
+        {
             throw new ArgumentException("Service and biller are required.", nameof(request));
+        }
+
         var rule = rules.GetRule(request.ServiceCode, request.EvaluatedAt)
             ?? throw new InvalidOperationException($"No active fee rule exists for service '{request.ServiceCode}'.");
-        if (!rule.IsEffectiveAt(request.EvaluatedAt)) throw new InvalidOperationException("No active fee rule exists for this payment time.");
+        if (!rule.IsEffectiveAt(request.EvaluatedAt))
+        {
+            throw new InvalidOperationException("No active fee rule exists for this payment time.");
+        }
+
         var baseFee = rule.Calculate(request.PrincipalAmount);
         var promotion = rules.GetPromotion(request.BillerId, request.EvaluatedAt);
         var discount = promotion?.Applies(request.BillerId, request.EvaluatedAt) == true ? baseFee : 0m;

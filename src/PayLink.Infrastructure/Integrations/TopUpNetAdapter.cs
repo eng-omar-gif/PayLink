@@ -20,21 +20,44 @@ public sealed class TopUpNetAdapter(HttpClient client, TopUpNetOptions options, 
     public async Task<BillerPaymentResult> PayAsync(BillerPaymentRequest request, CancellationToken cancellationToken = default)
     {
         var error = ValidatePayment(request);
-        if (error is not null) return InvalidResult(error);
-        if (string.IsNullOrWhiteSpace(options.CallbackUrl)) return new(BillerPaymentOutcome.Failed, "callback_not_configured", "Mobile top-up is temporarily unavailable.");
+        if (error is not null)
+        {
+            return InvalidResult(error);
+        }
+
+        if (string.IsNullOrWhiteSpace(options.CallbackUrl))
+        {
+            return new(BillerPaymentOutcome.Failed, "callback_not_configured", "Mobile top-up is temporarily unavailable.");
+        }
+
         if (!request.CustomerInputs.TryGetValue("phoneNumber", out var phone) || string.IsNullOrWhiteSpace(phone))
+        {
             return InvalidResult("Phone number is required.");
-        if (string.IsNullOrWhiteSpace(options.PaymentEndpoint)) return new(BillerPaymentOutcome.Unknown, "endpoint_not_configured", "Payment status is being checked.");
+        }
+
+        if (string.IsNullOrWhiteSpace(options.PaymentEndpoint))
+        {
+            return new(BillerPaymentOutcome.Unknown, "endpoint_not_configured", "Payment status is being checked.");
+        }
+
         var payload = new { service = request.ServiceCode, reference = request.PaymentReference, amount = request.Amount, phoneNumber = phone, callbackUrl = options.CallbackUrl };
         try
         {
             using var message = new HttpRequestMessage(HttpMethod.Post, options.PaymentEndpoint) { Content = JsonContent.Create(payload) };
             using var response = await SendAsync(message, "TOPUPNET", request.PaymentReference, cancellationToken);
-            if (response is null) return TimeoutResult();
+            if (response is null)
+            {
+                return TimeoutResult();
+            }
+
             response.EnsureSuccessStatusCode();
             using var document = await JsonDocument.ParseAsync(await response.Content.ReadAsStreamAsync(cancellationToken), cancellationToken: cancellationToken);
             var root = document.RootElement;
-            if (!root.TryGetProperty("status", out var status)) return MalformedResult();
+            if (!root.TryGetProperty("status", out var status))
+            {
+                return MalformedResult();
+            }
+
             return status.GetString()?.ToLowerInvariant() switch
             {
                 "accepted" or "pending" => new(BillerPaymentOutcome.Pending),
@@ -43,7 +66,10 @@ public sealed class TopUpNetAdapter(HttpClient client, TopUpNetOptions options, 
                 _ => MalformedResult()
             };
         }
-        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { throw; }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
         catch (Exception exception) when (exception is HttpRequestException or JsonException or InvalidOperationException)
         {
             Logger.LogWarning(exception, "TopUpNet response failed to parse or transport. BillerCode={BillerCode} PaymentReference={PaymentReference}", "TOPUPNET", request.PaymentReference);
@@ -57,14 +83,30 @@ public sealed class TopUpNetAdapter(HttpClient client, TopUpNetOptions options, 
     /// <returns>Final or pending normalized outcome.</returns>
     public async Task<BillerPaymentResult> GetPaymentStatusAsync(string paymentReference, CancellationToken cancellationToken = default)
     {
-        if (string.IsNullOrWhiteSpace(paymentReference)) return InvalidResult("Payment reference is required.");
-        if (string.IsNullOrWhiteSpace(options.StatusEndpoint)) return new(BillerPaymentOutcome.Unknown, "status_not_configured", "Payment status is being checked.");
+        if (string.IsNullOrWhiteSpace(paymentReference))
+        {
+            return InvalidResult("Payment reference is required.");
+        }
+
+        if (string.IsNullOrWhiteSpace(options.StatusEndpoint))
+        {
+            return new(BillerPaymentOutcome.Unknown, "status_not_configured", "Payment status is being checked.");
+        }
+
         try
         {
             var builder = new UriBuilder(options.StatusEndpoint) { Query = $"reference={Uri.EscapeDataString(paymentReference)}" };
             using var response = await SendAsync(new HttpRequestMessage(HttpMethod.Get, builder.Uri), "TOPUPNET", paymentReference, cancellationToken);
-            if (response is null) return TimeoutResult();
-            if (response.StatusCode == HttpStatusCode.NotFound) return new(BillerPaymentOutcome.Pending);
+            if (response is null)
+            {
+                return TimeoutResult();
+            }
+
+            if (response.StatusCode == HttpStatusCode.NotFound)
+            {
+                return new(BillerPaymentOutcome.Pending);
+            }
+
             response.EnsureSuccessStatusCode();
             using var document = await JsonDocument.ParseAsync(await response.Content.ReadAsStreamAsync(cancellationToken), cancellationToken: cancellationToken);
             var root = document.RootElement;
@@ -76,7 +118,10 @@ public sealed class TopUpNetAdapter(HttpClient client, TopUpNetOptions options, 
                 _ => MalformedResult()
             };
         }
-        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { throw; }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
         catch (Exception exception) when (exception is HttpRequestException or JsonException or InvalidOperationException)
         {
             Logger.LogWarning(exception, "TopUpNet status response failed to parse or transport. BillerCode={BillerCode} PaymentReference={PaymentReference}", "TOPUPNET", paymentReference);

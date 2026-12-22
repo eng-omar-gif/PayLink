@@ -23,15 +23,25 @@ public sealed class NotificationRetryService(NotificationRetrySettings settings,
         for (var attempt = 1; attempt <= maxAttempts; attempt++)
         {
             NotificationSendResult result;
-            try { result = await provider.SendAsync(message.Recipient, message.Content, cancellationToken); }
+            try
+            {
+                result = await provider.SendAsync(message.Recipient, message.Content, cancellationToken);
+            }
             catch (Exception exception) when (exception is not OperationCanceledException)
             {
                 result = new NotificationSendResult(false, exception.Message);
             }
 
             message.RecordAttempt(result.Succeeded, result.Error, timeProvider.GetUtcNow());
-            if (result.Succeeded) return;
-            if (attempt < maxAttempts && delay > TimeSpan.Zero) await Task.Delay(delay, cancellationToken);
+            if (result.Succeeded)
+            {
+                return;
+            }
+
+            if (attempt < maxAttempts && delay > TimeSpan.Zero)
+            {
+                await Task.Delay(delay, cancellationToken);
+            }
         }
 
         message.MarkUndelivered(timeProvider.GetUtcNow());

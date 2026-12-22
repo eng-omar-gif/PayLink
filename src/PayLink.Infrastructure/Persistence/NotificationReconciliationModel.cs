@@ -11,7 +11,8 @@ internal static class NotificationReconciliationModel
     {
         modelBuilder.Entity<NotificationMessage>(e =>
         {
-            e.ToTable("NotificationMessages"); e.HasKey(x => x.Id);
+            e.ToTable("NotificationMessages");
+            e.HasKey(x => x.Id);
             e.Property(x => x.PaymentReference).HasMaxLength(100).IsRequired();
             e.Property(x => x.EventKind).HasMaxLength(20).IsRequired();
             e.Property(x => x.Channel).HasConversion<string>().HasMaxLength(10);
@@ -26,7 +27,8 @@ internal static class NotificationReconciliationModel
         });
         modelBuilder.Entity<ReconciliationDifference>(e =>
         {
-            e.ToTable("ReconciliationDifferences"); e.HasKey(x => x.Id);
+            e.ToTable("ReconciliationDifferences");
+            e.HasKey(x => x.Id);
             e.Property(x => x.BillerCode).HasMaxLength(30).IsRequired();
             e.Property(x => x.PaymentReference).HasMaxLength(100).IsRequired();
             e.Property(x => x.Kind).HasConversion<string>().HasMaxLength(20);

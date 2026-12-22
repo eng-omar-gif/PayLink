@@ -11,22 +11,43 @@ public sealed class PaymentQuote
         string? billerInquiryReference, DateTimeOffset createdAt, DateTimeOffset expiresAt)
     {
         if (id == Guid.Empty || customerId == Guid.Empty || billerId == Guid.Empty || serviceId == Guid.Empty)
+        {
             throw new ArgumentException("Quote and related identifiers are required.");
-        if (expiresAt <= createdAt) throw new ArgumentException("Quote expiry must be after its creation.", nameof(expiresAt));
-        ValidateAmount(principalAmount, nameof(principalAmount)); ValidateAmount(baseFeeAmount, nameof(baseFeeAmount), true);
-        ValidateAmount(promotionDiscountAmount, nameof(promotionDiscountAmount), true); ValidateAmount(feeAmount, nameof(feeAmount), true);
+        }
+
+        if (expiresAt <= createdAt)
+        {
+            throw new ArgumentException("Quote expiry must be after its creation.", nameof(expiresAt));
+        }
+
+        ValidateAmount(principalAmount, nameof(principalAmount));
+        ValidateAmount(baseFeeAmount, nameof(baseFeeAmount), true);
+        ValidateAmount(promotionDiscountAmount, nameof(promotionDiscountAmount), true);
+        ValidateAmount(feeAmount, nameof(feeAmount), true);
         ValidateAmount(totalAmount, nameof(totalAmount));
         if (checked(principalAmount + feeAmount) != totalAmount || feeAmount != baseFeeAmount - promotionDiscountAmount)
+        {
             throw new ArgumentException("Quote totals and promotion discount do not match their amounts.");
-        Id = id; CustomerId = customerId; BillerId = billerId; ServiceId = serviceId;
+        }
+
+        Id = id;
+        CustomerId = customerId;
+        BillerId = billerId;
+        ServiceId = serviceId;
         BillerCode = Required(billerCode, nameof(billerCode), 30);
         ServiceCode = Required(serviceCode, nameof(serviceCode), 40);
         AdapterKey = Required(adapterKey, nameof(adapterKey), 60);
-        PrincipalAmount = principalAmount; BaseFeeAmount = baseFeeAmount;
-        PromotionDiscountAmount = promotionDiscountAmount; FeeAmount = feeAmount; TotalAmount = totalAmount;
-        FeeRuleId = feeRuleId; PromotionId = promotionId;
+        PrincipalAmount = principalAmount;
+        BaseFeeAmount = baseFeeAmount;
+        PromotionDiscountAmount = promotionDiscountAmount;
+        FeeAmount = feeAmount;
+        TotalAmount = totalAmount;
+        FeeRuleId = feeRuleId;
+        PromotionId = promotionId;
         CustomerInputsJson = Required(customerInputsJson, nameof(customerInputsJson), 4000);
-        BillerInquiryReference = billerInquiryReference; CreatedAt = createdAt; ExpiresAt = expiresAt;
+        BillerInquiryReference = billerInquiryReference;
+        CreatedAt = createdAt;
+        ExpiresAt = expiresAt;
         Status = PaymentQuoteStatus.Offered;
     }
 
@@ -53,14 +74,22 @@ public sealed class PaymentQuote
 
     public bool Accept(Guid customerId, DateTimeOffset at)
     {
-        if (customerId != CustomerId || at >= ExpiresAt || Status != PaymentQuoteStatus.Offered) return false;
-        Status = PaymentQuoteStatus.Accepted; AcceptedAt = at; return true;
+        if (customerId != CustomerId || at >= ExpiresAt || Status != PaymentQuoteStatus.Offered)
+        {
+            return false;
+        }
+
+        Status = PaymentQuoteStatus.Accepted;
+        AcceptedAt = at;
+        return true;
     }
 
     private static void ValidateAmount(decimal amount, string name, bool allowZero = false)
     {
         if (amount < 0m || (!allowZero && amount == 0m) || decimal.Round(amount, 2) != amount)
+        {
             throw new ArgumentOutOfRangeException(name, "Quote amounts must use non-negative EGP precision to two decimals.");
+        }
     }
     private static string Required(string value, string name, int max)
         => !string.IsNullOrWhiteSpace(value) && value.Trim().Length <= max ? value.Trim() : throw new ArgumentException($"{name} is required and must not exceed {max} characters.", name);

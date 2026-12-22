@@ -24,11 +24,31 @@ public sealed class NotificationMessage
     public NotificationMessage(Guid id, Guid customerId, string paymentReference, string eventKind,
         NotificationChannel channel, string recipient, string content, DateTimeOffset createdAt)
     {
-        if (id == Guid.Empty || customerId == Guid.Empty) throw new ArgumentException("Notification and customer identifiers are required.");
-        if (string.IsNullOrWhiteSpace(paymentReference)) throw new ArgumentException("A payment reference is required.", nameof(paymentReference));
-        if (string.IsNullOrWhiteSpace(eventKind)) throw new ArgumentException("An event kind is required.", nameof(eventKind));
-        if (string.IsNullOrWhiteSpace(recipient)) throw new ArgumentException("A recipient is required.", nameof(recipient));
-        if (string.IsNullOrWhiteSpace(content)) throw new ArgumentException("Message content is required.", nameof(content));
+        if (id == Guid.Empty || customerId == Guid.Empty)
+        {
+            throw new ArgumentException("Notification and customer identifiers are required.");
+        }
+
+        if (string.IsNullOrWhiteSpace(paymentReference))
+        {
+            throw new ArgumentException("A payment reference is required.", nameof(paymentReference));
+        }
+
+        if (string.IsNullOrWhiteSpace(eventKind))
+        {
+            throw new ArgumentException("An event kind is required.", nameof(eventKind));
+        }
+
+        if (string.IsNullOrWhiteSpace(recipient))
+        {
+            throw new ArgumentException("A recipient is required.", nameof(recipient));
+        }
+
+        if (string.IsNullOrWhiteSpace(content))
+        {
+            throw new ArgumentException("Message content is required.", nameof(content));
+        }
+
         Id = id;
         CustomerId = customerId;
         PaymentReference = paymentReference.Trim();
@@ -59,7 +79,11 @@ public sealed class NotificationMessage
     /// <summary>Records one delivery attempt. A successful attempt makes the message Sent.</summary>
     public void RecordAttempt(bool succeeded, string? error, DateTimeOffset at)
     {
-        if (Status != NotificationStatus.Pending) return;
+        if (Status != NotificationStatus.Pending)
+        {
+            return;
+        }
+
         Attempts++;
         UpdatedAt = at;
         if (succeeded)
@@ -76,7 +100,11 @@ public sealed class NotificationMessage
     /// <summary>Gives up after the attempt limit. A message that was already Sent is not changed.</summary>
     public void MarkUndelivered(DateTimeOffset at)
     {
-        if (Status != NotificationStatus.Pending) return;
+        if (Status != NotificationStatus.Pending)
+        {
+            return;
+        }
+
         Status = NotificationStatus.Undelivered;
         UpdatedAt = at;
     }

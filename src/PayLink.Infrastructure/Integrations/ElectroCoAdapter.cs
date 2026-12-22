@@ -26,15 +26,37 @@ public sealed class ElectroCoAdapter(HttpClient client, ElectroCoOptions options
     public async Task<BillerPaymentResult> PayAsync(BillerPaymentRequest request, CancellationToken cancellationToken = default)
     {
         var validationError = ValidatePayment(request);
-        if (validationError is not null) return InvalidResult(validationError);
-        if (!HasValidFieldNames()) return new(BillerPaymentOutcome.Failed, "integration_not_configured", "Electricity payment is temporarily unavailable.");
-        if (string.IsNullOrWhiteSpace(options.PaymentEndpoint)) return new(BillerPaymentOutcome.Unknown, "endpoint_not_configured", "Payment status is being checked.");
+        if (validationError is not null)
+        {
+            return InvalidResult(validationError);
+        }
+
+        if (!HasValidFieldNames())
+        {
+            return new(BillerPaymentOutcome.Failed, "integration_not_configured", "Electricity payment is temporarily unavailable.");
+        }
+
+        if (string.IsNullOrWhiteSpace(options.PaymentEndpoint))
+        {
+            return new(BillerPaymentOutcome.Unknown, "endpoint_not_configured", "Payment status is being checked.");
+        }
+
         if (!request.CustomerInputs.TryGetValue("meterNumber", out var meter) || string.IsNullOrWhiteSpace(meter))
+        {
             return InvalidResult("Meter number is required.");
-        if (string.IsNullOrWhiteSpace(options.SigningSecret)) return new(BillerPaymentOutcome.Failed, "signing_not_configured", "Electricity payment is temporarily unavailable.");
+        }
+
+        if (string.IsNullOrWhiteSpace(options.SigningSecret))
+        {
+            return new(BillerPaymentOutcome.Failed, "signing_not_configured", "Electricity payment is temporarily unavailable.");
+        }
 
         var piasters = request.Amount * 100m;
-        if (decimal.Truncate(piasters) != piasters || piasters > long.MaxValue) return InvalidResult("Payment amount cannot be represented in piasters.");
+        if (decimal.Truncate(piasters) != piasters || piasters > long.MaxValue)
+        {
+            return InvalidResult("Payment amount cannot be represented in piasters.");
+        }
+
         var piasterText = decimal.ToInt64(piasters).ToString(CultureInfo.InvariantCulture);
         var signature = CreateSignature(request.PaymentReference, meter, piasterText);
         var payload = new Dictionary<string, object>(StringComparer.Ordinal)
@@ -55,10 +77,25 @@ public sealed class ElectroCoAdapter(HttpClient client, ElectroCoOptions options
     public async Task<BillerInquiryResult> InquireAsync(BillerInquiryRequest request, CancellationToken cancellationToken = default)
     {
         if (request is null || request.CustomerInputs is null || !request.CustomerInputs.TryGetValue("meterNumber", out var meter) || string.IsNullOrWhiteSpace(meter))
+        {
             return new(false, ReasonCode: "missing_meter_number", CustomerMessage: "Meter number is required.");
-        if (string.IsNullOrWhiteSpace(options.InquiryEndpoint)) return new(false, ReasonCode: "inquiry_not_configured", CustomerMessage: "Electricity inquiry is temporarily unavailable.");
-        if (!HasValidFieldNames()) return new(false, ReasonCode: "integration_not_configured", CustomerMessage: "Electricity inquiry is temporarily unavailable.");
-        if (string.IsNullOrWhiteSpace(options.SigningSecret)) return new(false, ReasonCode: "signing_not_configured", CustomerMessage: "Electricity inquiry is temporarily unavailable.");
+        }
+
+        if (string.IsNullOrWhiteSpace(options.InquiryEndpoint))
+        {
+            return new(false, ReasonCode: "inquiry_not_configured", CustomerMessage: "Electricity inquiry is temporarily unavailable.");
+        }
+
+        if (!HasValidFieldNames())
+        {
+            return new(false, ReasonCode: "integration_not_configured", CustomerMessage: "Electricity inquiry is temporarily unavailable.");
+        }
+
+        if (string.IsNullOrWhiteSpace(options.SigningSecret))
+        {
+            return new(false, ReasonCode: "signing_not_configured", CustomerMessage: "Electricity inquiry is temporarily unavailable.");
+        }
+
         var signature = CreateSignature(InquiryReference, meter, ZeroPiasters);
         var payload = new Dictionary<string, object>(StringComparer.Ordinal)
         {
@@ -71,18 +108,35 @@ public sealed class ElectroCoAdapter(HttpClient client, ElectroCoOptions options
             using var message = new HttpRequestMessage(HttpMethod.Post, options.InquiryEndpoint) { Content = JsonContent.Create(payload) };
             message.Headers.TryAddWithoutValidation(options.SignatureHeaderName, signature);
             using var response = await SendAsync(message, "ELECTROCO", "inquiry", cancellationToken);
-            if (response is null) return new(false, ReasonCode: "timeout", CustomerMessage: "Electricity inquiry is taking longer than expected.");
-            if (response.StatusCode == HttpStatusCode.NotFound) return new(false, ReasonCode: "bill_not_found", CustomerMessage: "No electricity bill was found for that meter number.");
+            if (response is null)
+            {
+                return new(false, ReasonCode: "timeout", CustomerMessage: "Electricity inquiry is taking longer than expected.");
+            }
+
+            if (response.StatusCode == HttpStatusCode.NotFound)
+            {
+                return new(false, ReasonCode: "bill_not_found", CustomerMessage: "No electricity bill was found for that meter number.");
+            }
+
             response.EnsureSuccessStatusCode();
             using var document = await JsonDocument.ParseAsync(await response.Content.ReadAsStreamAsync(cancellationToken), cancellationToken: cancellationToken);
             var root = document.RootElement;
             if (root.TryGetProperty("status", out var status) && status.GetString()?.Equals("failed", StringComparison.OrdinalIgnoreCase) == true)
+            {
                 return new(false, ReasonCode: "inquiry_failed", CustomerMessage: "Electricity bill inquiry could not be completed.");
+            }
+
             if (!root.TryGetProperty("bill_amount", out var amountElement) || !amountElement.TryGetDecimal(out var amount) || amount <= 0m || decimal.Round(amount, 2) != amount)
+            {
                 return new(false, ReasonCode: "malformed_response", CustomerMessage: "The biller returned an unreadable bill amount.");
+            }
+
             return new(true, amount, BillerInquiryReference: OptionalString(root, "inquiry_reference"));
         }
-        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { throw; }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
         catch (Exception exception) when (exception is HttpRequestException or JsonException or InvalidOperationException)
         {
             Logger.LogWarning(exception, "ElectroCo inquiry failed to parse or transport. BillerCode={BillerCode}", "ELECTROCO");
@@ -106,11 +160,18 @@ public sealed class ElectroCoAdapter(HttpClient client, ElectroCoOptions options
             using var message = new HttpRequestMessage(HttpMethod.Post, endpoint) { Content = JsonContent.Create(payload) };
             message.Headers.TryAddWithoutValidation(options.SignatureHeaderName, signature);
             using var response = await SendAsync(message, "ELECTROCO", reference, cancellationToken);
-            if (response is null) return TimeoutResult();
+            if (response is null)
+            {
+                return TimeoutResult();
+            }
+
             response.EnsureSuccessStatusCode();
             return await ParsePaymentAsync(response, cancellationToken);
         }
-        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { throw; }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
         catch (Exception exception) when (exception is HttpRequestException or JsonException or InvalidOperationException)
         {
             Logger.LogWarning(exception, "ElectroCo payment response failed to parse. BillerCode={BillerCode} PaymentReference={PaymentReference}", "ELECTROCO", reference);
@@ -120,11 +181,26 @@ public sealed class ElectroCoAdapter(HttpClient client, ElectroCoOptions options
 
     private async Task<BillerPaymentResult> SendStatusAsync(string endpoint, string reference, CancellationToken cancellationToken)
     {
-        if (string.IsNullOrWhiteSpace(reference)) return InvalidResult("Payment reference is required.");
-        if (string.IsNullOrWhiteSpace(endpoint)) return new(BillerPaymentOutcome.Unknown, "status_not_configured", "Payment status is being checked.");
+        if (string.IsNullOrWhiteSpace(reference))
+        {
+            return InvalidResult("Payment reference is required.");
+        }
+
+        if (string.IsNullOrWhiteSpace(endpoint))
+        {
+            return new(BillerPaymentOutcome.Unknown, "status_not_configured", "Payment status is being checked.");
+        }
+
         if (string.IsNullOrWhiteSpace(options.SignatureHeaderName) || string.IsNullOrWhiteSpace(options.ReferenceFieldName))
+        {
             return new(BillerPaymentOutcome.Unknown, "integration_not_configured", "Payment status is being checked.");
-        if (string.IsNullOrWhiteSpace(options.SigningSecret)) return new(BillerPaymentOutcome.Unknown, "signing_not_configured", "Payment status is being checked.");
+        }
+
+        if (string.IsNullOrWhiteSpace(options.SigningSecret))
+        {
+            return new(BillerPaymentOutcome.Unknown, "signing_not_configured", "Payment status is being checked.");
+        }
+
         try
         {
             var uri = new UriBuilder(endpoint);
@@ -132,11 +208,18 @@ public sealed class ElectroCoAdapter(HttpClient client, ElectroCoOptions options
             using var message = new HttpRequestMessage(HttpMethod.Get, uri.Uri);
             message.Headers.TryAddWithoutValidation(options.SignatureHeaderName, CreateSignature(reference, string.Empty, ZeroPiasters));
             using var response = await SendAsync(message, "ELECTROCO", reference, cancellationToken);
-            if (response is null) return TimeoutResult();
+            if (response is null)
+            {
+                return TimeoutResult();
+            }
+
             response.EnsureSuccessStatusCode();
             return await ParsePaymentAsync(response, cancellationToken);
         }
-        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { throw; }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
         catch (Exception exception) when (exception is HttpRequestException or JsonException or InvalidOperationException)
         {
             Logger.LogWarning(exception, "ElectroCo status lookup failed. BillerCode={BillerCode} PaymentReference={PaymentReference}", "ELECTROCO", reference);

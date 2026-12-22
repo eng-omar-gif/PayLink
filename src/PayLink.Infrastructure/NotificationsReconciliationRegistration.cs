@@ -10,6 +10,8 @@ using PayLink.Domain.Notifications;
 using PayLink.Infrastructure.Notifications;
 using PayLink.Infrastructure.Persistence;
 using PayLink.Infrastructure.Reconciliation;
+using PayLink.Infrastructure.Integrations;
+using PayLink.Infrastructure.Configuration;
 
 namespace PayLink.Infrastructure;
 
@@ -21,6 +23,7 @@ public static class NotificationsReconciliationRegistration
     /// </summary>
     public static IServiceCollection AddNotificationsAndReconciliation(this IServiceCollection services, IConfiguration configuration)
     {
+        services.AddHostedService<BusinessRuleOverrideLoader>();
         // Notifications
         services.AddSingleton(new NotificationRetrySettings(
             configuration.GetValue("Notifications:MaxAttempts", 4),
@@ -34,14 +37,27 @@ public static class NotificationsReconciliationRegistration
             && !string.Equals(configuration["ASPNETCORE_ENVIRONMENT"], "Production", StringComparison.OrdinalIgnoreCase))
         {
             foreach (var channel in Enum.GetValues<NotificationChannel>())
+            {
                 services.AddSingleton<INotificationProvider>(sp => new MockNotificationProvider(channel,
                     sp.GetRequiredService<MockNotificationSwitches>(), sp.GetRequiredService<ILogger<MockNotificationProvider>>()));
+            }
         }
         services.AddScoped<INotificationRepository, NotificationRepository>();
         services.AddScoped<INotificationService, NotificationService>();
         services.AddSingleton<PaymentEventBus>();
         services.AddSingleton<IPaymentEventPublisher>(sp => sp.GetRequiredService<PaymentEventBus>());
         services.AddHostedService<NotificationDispatcher>();
+
+        var requeryMinutes = configuration.GetSection("BusinessRules:UnknownStatusRequeryMinutes").Get<int[]>() ?? [1, 5, 15];
+        if (requeryMinutes.Length != 3 || requeryMinutes.Any(minutes => minutes <= 0))
+        {
+            throw new InvalidOperationException("BusinessRules:UnknownStatusRequeryMinutes must contain three positive retry delays.");
+        }
+        services.AddHostedService(sp => new UnknownPaymentRequeryJob(
+            sp.GetRequiredService<IServiceScopeFactory>(),
+            sp.GetRequiredService<TimeProvider>(),
+            sp.GetRequiredService<ILogger<UnknownPaymentRequeryJob>>(),
+            requeryMinutes.Select(minutes => TimeSpan.FromMinutes(minutes)).ToArray()));
 
         // The payment module publishes events; PaymentService itself is not changed.
         services.AddScoped<IPaymentService>(sp => new EventPublishingPaymentService(
@@ -58,9 +74,12 @@ public static class NotificationsReconciliationRegistration
         services.AddScoped<IReconciliationRepository, ReconciliationRepository>();
         services.AddScoped<IReconciliationService, ReconciliationService>();
         if (configuration.GetValue("Reconciliation:NightlyEnabled", true))
+        {
             services.AddHostedService(sp => new NightlyReconciliationJob(sp.GetRequiredService<IServiceScopeFactory>(),
                 sp.GetRequiredService<TimeProvider>(), sp.GetRequiredService<ILogger<NightlyReconciliationJob>>(),
                 configuration.GetValue("Reconciliation:NightlyHourCairo", 2)));
+        }
+
         return services;
     }
 }

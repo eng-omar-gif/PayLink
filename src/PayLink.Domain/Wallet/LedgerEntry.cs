@@ -8,15 +8,29 @@ public sealed class LedgerEntry
         decimal heldDelta, string description, Guid actorId, DateTimeOffset createdAt)
     {
         if (id == Guid.Empty || walletId == Guid.Empty)
+        {
             throw new ArgumentException("Entry and wallet IDs are required.");
+        }
+
         if (string.IsNullOrWhiteSpace(reference) || reference.Trim().Length > 100)
+        {
             throw new ArgumentException("A reference of at most 100 characters is required.", nameof(reference));
+        }
+
         if (availableDelta == 0m && heldDelta == 0m)
+        {
             throw new ArgumentException("A ledger entry must change a balance.");
+        }
+
         if (decimal.Round(availableDelta, 2) != availableDelta || decimal.Round(heldDelta, 2) != heldDelta)
+        {
             throw new ArgumentException("EGP amounts must have at most two decimal places.");
+        }
+
         if (actorId == Guid.Empty)
+        {
             throw new ArgumentException("Actor ID is required.", nameof(actorId));
+        }
 
         Id = id;
         WalletId = walletId;

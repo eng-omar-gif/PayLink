@@ -27,8 +27,16 @@ public sealed class ReconciliationDifference
         string paymentReference, Guid? paymentId, string? payLinkStatus, decimal? payLinkAmount,
         string? settlementStatus, decimal? settlementAmount, string detail, DateTimeOffset createdAt)
     {
-        if (id == Guid.Empty || billerId == Guid.Empty) throw new ArgumentException("Difference and biller identifiers are required.");
-        if (string.IsNullOrWhiteSpace(paymentReference)) throw new ArgumentException("A payment reference is required.", nameof(paymentReference));
+        if (id == Guid.Empty || billerId == Guid.Empty)
+        {
+            throw new ArgumentException("Difference and biller identifiers are required.");
+        }
+
+        if (string.IsNullOrWhiteSpace(paymentReference))
+        {
+            throw new ArgumentException("A payment reference is required.", nameof(paymentReference));
+        }
+
         Id = id;
         BillerId = billerId;
         BillerCode = billerCode;
@@ -65,8 +73,16 @@ public sealed class ReconciliationDifference
     /// <summary>Support marks the difference as looked at. Doing it twice changes nothing.</summary>
     public void MarkReviewed(Guid reviewerId, DateTimeOffset at)
     {
-        if (reviewerId == Guid.Empty) throw new ArgumentException("A reviewer is required.", nameof(reviewerId));
-        if (ReviewStatus == ReviewStatus.Reviewed) return;
+        if (reviewerId == Guid.Empty)
+        {
+            throw new ArgumentException("A reviewer is required.", nameof(reviewerId));
+        }
+
+        if (ReviewStatus == ReviewStatus.Reviewed)
+        {
+            return;
+        }
+
         ReviewStatus = ReviewStatus.Reviewed;
         ReviewedAt = at;
         ReviewedBy = reviewerId;

@@ -19,7 +19,10 @@ public sealed class EventPublishingPaymentService(IPaymentService inner, IPaymen
     {
         var result = await inner.ExecuteAsync(request, cancellationToken);
         if (result.Succeeded && result.Value is { } payment)
+        {
             PaymentEventMapper.TryPublish(publisher, request.CustomerId, payment.PaymentReference, payment.Status, payment.TotalAmount, payment.FailureReason, timeProvider.GetUtcNow());
+        }
+
         return result;
     }
 
@@ -27,7 +30,10 @@ public sealed class EventPublishingPaymentService(IPaymentService inner, IPaymen
     {
         var result = await inner.ApprovePaymentAsync(paymentReference, administratorId, cancellationToken);
         if (result.Succeeded && result.Value is { } payment)
+        {
             PaymentEventMapper.TryPublish(publisher, await GetCustomerIdAsync(payment.PaymentId, cancellationToken), payment.PaymentReference, payment.Status, payment.TotalAmount, payment.FailureReason, timeProvider.GetUtcNow());
+        }
+
         return result;
     }
 
@@ -35,7 +41,10 @@ public sealed class EventPublishingPaymentService(IPaymentService inner, IPaymen
     {
         var result = await inner.RejectPaymentAsync(paymentReference, administratorId, reason, cancellationToken);
         if (result.Succeeded && result.Value is { } payment)
+        {
             PaymentEventMapper.TryPublish(publisher, await GetCustomerIdAsync(payment.PaymentId, cancellationToken), payment.PaymentReference, payment.Status, payment.TotalAmount, payment.FailureReason, timeProvider.GetUtcNow());
+        }
+
         return result;
     }
 
@@ -55,12 +64,18 @@ public sealed class EventPublishingOutcomeHandler(ITopUpNetPaymentOutcomeHandler
     public async Task<PaymentOutcomeHandlingDisposition> ApplyFinalOutcomeOnceAsync(string paymentReference, BillerPaymentOutcome outcome, string? reasonCode, CancellationToken cancellationToken)
     {
         var disposition = await inner.ApplyFinalOutcomeOnceAsync(paymentReference, outcome, reasonCode, cancellationToken);
-        if (disposition != PaymentOutcomeHandlingDisposition.Applied) return disposition;
+        if (disposition != PaymentOutcomeHandlingDisposition.Applied)
+        {
+            return disposition;
+        }
+
         try
         {
             var payment = await payments.GetByReferenceAsync(paymentReference, cancellationToken);
             if (payment is not null)
+            {
                 PaymentEventMapper.TryPublish(publisher, payment.CustomerId, payment.Reference, payment.Status, payment.TotalAmount, payment.FailureReason, timeProvider.GetUtcNow());
+            }
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
@@ -85,8 +100,15 @@ public static class PaymentEventMapper
     public static void TryPublish(IPaymentEventPublisher publisher, Guid customerId, string reference, PaymentState state,
         decimal total, string? reason, DateTimeOffset at)
     {
-        if (KindFor(state) is not { } kind) return;
-        try { publisher.Publish(new PaymentOutcomeEvent(reference, customerId, kind, total, reason, at)); }
+        if (KindFor(state) is not { } kind)
+        {
+            return;
+        }
+
+        try
+        {
+            publisher.Publish(new PaymentOutcomeEvent(reference, customerId, kind, total, reason, at));
+        }
         catch (Exception)
         {
             // Publishing is best effort by design.

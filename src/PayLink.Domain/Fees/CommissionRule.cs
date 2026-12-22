@@ -10,7 +10,11 @@ public sealed class CommissionRule(decimal rate = 0.40m)
     /// <summary>Calculates the rounded commission for a completed payment's actual charged fee.</summary>
     public decimal Calculate(decimal chargedFee, PaymentState paymentStatus)
     {
-        if (chargedFee < 0m || decimal.Round(chargedFee, 2) != chargedFee) throw new ArgumentOutOfRangeException(nameof(chargedFee));
+        if (chargedFee < 0m || decimal.Round(chargedFee, 2) != chargedFee)
+        {
+            throw new ArgumentOutOfRangeException(nameof(chargedFee));
+        }
+
         return paymentStatus == PaymentState.Completed
             ? decimal.Round(chargedFee * Rate, 2, MidpointRounding.AwayFromZero)
             : 0m;

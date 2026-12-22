@@ -58,10 +58,30 @@ import { AdminPaymentSummary, Biller, CustomerAccount, PayLinkApi, Reconciliatio
 
         <section class="mt-6 grid gap-4 md:grid-cols-2">
           <article class="overflow-hidden rounded-2xl border border-light-outline-variant bg-light-surface-container-lowest">
-            <div class="border-b border-light-outline-variant px-5 py-4"><h2 class="font-headline text-title-lg">Biller catalog</h2><p class="mt-1 text-label-sm text-light-on-surface-variant">Active services. Disabling a biller is audited and stops new inquiries.</p></div>
+            <div class="border-b border-light-outline-variant px-5 py-4"><h2 class="font-headline text-title-lg">Biller and service catalog</h2><p class="mt-1 text-label-sm text-light-on-surface-variant">Add, edit, or disable catalog entries. Every change requires a reason and is audited.</p></div>
+            <details class="border-b border-light-outline-variant px-5 py-4">
+              <summary class="cursor-pointer font-semibold text-light-primary">Add biller</summary>
+              <form class="mt-4 grid gap-3 sm:grid-cols-2" (submit)="addBiller($event)">
+                <input name="code" required maxlength="30" placeholder="Code (e.g. NEWBILLER)" class="rounded-lg border border-light-outline-variant px-3 py-2 text-sm">
+                <input name="name" required maxlength="100" placeholder="Display name" class="rounded-lg border border-light-outline-variant px-3 py-2 text-sm">
+                <input name="protocolType" required maxlength="15" placeholder="Protocol (REST/JSON)" class="rounded-lg border border-light-outline-variant px-3 py-2 text-sm">
+                <input name="responseMode" required maxlength="15" placeholder="Response mode (Immediate)" class="rounded-lg border border-light-outline-variant px-3 py-2 text-sm">
+                <input name="adapterKey" required maxlength="60" placeholder="Registered adapter key" class="rounded-lg border border-light-outline-variant px-3 py-2 text-sm">
+                <input name="requestTimeoutSeconds" type="number" min="1" max="255" value="10" required placeholder="Timeout seconds" class="rounded-lg border border-light-outline-variant px-3 py-2 text-sm">
+                <input name="reason" required maxlength="300" placeholder="Reason for this change" class="rounded-lg border border-light-outline-variant px-3 py-2 text-sm sm:col-span-2">
+                <button class="min-h-10 rounded-lg bg-light-primary px-4 text-sm font-semibold text-white disabled:opacity-60 sm:col-span-2" [disabled]="workingId() === 'catalog'">{{ workingId() === 'catalog' ? 'Saving…' : 'Create biller' }}</button>
+              </form>
+            </details>
             @if (catalogError()) { <p class="p-5 text-body-sm text-light-error" role="alert">{{ catalogError() }}</p> }
             @else if (!billers().length) { <p class="p-5 text-body-sm text-light-on-surface-variant">No active billers.</p> }
-            @else { <div class="divide-y divide-light-outline-variant">@for (biller of billers(); track biller.id) { <div class="flex items-start justify-between gap-3 px-5 py-4"><div><p class="font-semibold">{{ biller.name }} <span class="text-label-sm text-light-on-surface-variant">{{ biller.code }}</span></p><p class="mt-1 text-label-sm text-light-on-surface-variant">{{ biller.services.length }} active services</p></div><button class="min-h-9 rounded-lg border border-light-outline-variant px-3 text-label-sm font-semibold text-light-error hover:bg-light-background" [disabled]="workingId() === biller.id" (click)="disableBiller(biller)">Disable</button></div> }</div> }
+            @else { <div class="divide-y divide-light-outline-variant">@for (biller of billers(); track biller.id) {
+              <div class="px-5 py-4">
+                <div class="flex items-start justify-between gap-3"><div><p class="font-semibold">{{ biller.name }} <span class="text-label-sm text-light-on-surface-variant">{{ biller.code }}</span></p><p class="mt-1 text-label-sm text-light-on-surface-variant">{{ biller.protocolType }} · {{ biller.responseMode }} · {{ biller.adapterKey }} · {{ biller.requestTimeoutSeconds }}s</p></div><button class="min-h-9 rounded-lg border border-light-outline-variant px-3 text-label-sm font-semibold text-light-error hover:bg-light-background" [disabled]="workingId() === biller.id" (click)="disableBiller(biller)">Disable biller</button></div>
+                <details class="mt-3"><summary class="cursor-pointer text-label-sm font-semibold text-light-primary">Edit biller details</summary><form class="mt-3 grid gap-3 sm:grid-cols-2" (submit)="updateBiller($event, biller)"><input name="name" required maxlength="100" [value]="biller.name" class="rounded-lg border border-light-outline-variant px-3 py-2 text-sm"><input name="protocolType" required maxlength="15" [value]="biller.protocolType" class="rounded-lg border border-light-outline-variant px-3 py-2 text-sm"><input name="responseMode" required maxlength="15" [value]="biller.responseMode" class="rounded-lg border border-light-outline-variant px-3 py-2 text-sm"><input name="adapterKey" required maxlength="60" [value]="biller.adapterKey" class="rounded-lg border border-light-outline-variant px-3 py-2 text-sm"><input name="requestTimeoutSeconds" type="number" min="1" max="255" required [value]="biller.requestTimeoutSeconds" class="rounded-lg border border-light-outline-variant px-3 py-2 text-sm"><input name="reason" required maxlength="300" placeholder="Reason for this change" class="rounded-lg border border-light-outline-variant px-3 py-2 text-sm"><button class="rounded-lg bg-light-primary px-3 py-2 text-sm font-semibold text-white">Save biller</button></form></details>
+                <details class="mt-4 rounded-xl bg-light-background p-3"><summary class="cursor-pointer text-label-sm font-semibold">Add service to {{ biller.code }}</summary><form class="mt-3 grid gap-3 sm:grid-cols-2" (submit)="addService($event, biller)"><input name="code" required maxlength="40" placeholder="Service code" class="rounded-lg border border-light-outline-variant bg-white px-3 py-2 text-sm"><input name="name" required maxlength="100" placeholder="Service name" class="rounded-lg border border-light-outline-variant bg-white px-3 py-2 text-sm"><input name="category" required maxlength="15" placeholder="Category" class="rounded-lg border border-light-outline-variant bg-white px-3 py-2 text-sm"><select name="amountMode" class="rounded-lg border border-light-outline-variant bg-white px-3 py-2 text-sm"><option>BillAmount</option><option>CustomerAmount</option></select><input name="minimumAmount" type="number" min="0" step="0.01" required placeholder="Minimum amount" class="rounded-lg border border-light-outline-variant bg-white px-3 py-2 text-sm"><input name="maximumAmount" type="number" min="0.01" step="0.01" required placeholder="Maximum amount" class="rounded-lg border border-light-outline-variant bg-white px-3 py-2 text-sm"><textarea name="requiredFields" rows="3" placeholder='Required fields JSON, e.g. [{"key":"phoneNumber","displayName":"Mobile number","dataType":"Phone","isRequired":true,"validationPattern":"^(\\+?20|0)?1[0125][0-9]{8}$","sortOrder":1}]' class="rounded-lg border border-light-outline-variant bg-white px-3 py-2 text-xs sm:col-span-2"></textarea><input name="reason" required maxlength="300" placeholder="Reason for this change" class="rounded-lg border border-light-outline-variant bg-white px-3 py-2 text-sm sm:col-span-2"><button class="rounded-lg bg-light-primary px-3 py-2 text-sm font-semibold text-white sm:col-span-2">Create service</button></form></details>
+                <div class="mt-3 divide-y divide-light-outline-variant rounded-xl border border-light-outline-variant">@for (service of biller.services; track service.id) { <details class="px-3 py-3"><summary class="cursor-pointer text-sm font-semibold">{{ service.name }} <span class="font-normal text-light-on-surface-variant">{{ service.code }} · {{ service.amountMode }} · {{ service.minimumAmount }}–{{ service.maximumAmount }} EGP</span></summary><div class="mt-3 flex flex-wrap gap-2"><details class="min-w-0 flex-1"><summary class="cursor-pointer text-label-sm font-semibold text-light-primary">Edit service</summary><form class="mt-3 grid gap-2 sm:grid-cols-2" (submit)="updateService($event, biller, service)"><input name="name" required maxlength="100" [value]="service.name" class="rounded-lg border border-light-outline-variant px-3 py-2 text-sm"><input name="category" required maxlength="15" [value]="service.category" class="rounded-lg border border-light-outline-variant px-3 py-2 text-sm"><select name="amountMode" [value]="service.amountMode" class="rounded-lg border border-light-outline-variant px-3 py-2 text-sm"><option>BillAmount</option><option>CustomerAmount</option></select><input name="minimumAmount" type="number" min="0" step="0.01" required [value]="service.minimumAmount" class="rounded-lg border border-light-outline-variant px-3 py-2 text-sm"><input name="maximumAmount" type="number" min="0.01" step="0.01" required [value]="service.maximumAmount" class="rounded-lg border border-light-outline-variant px-3 py-2 text-sm"><textarea name="requiredFields" rows="3" [value]="fieldsJson(service)" class="rounded-lg border border-light-outline-variant px-3 py-2 text-xs sm:col-span-2"></textarea><input name="reason" required maxlength="300" placeholder="Reason for this change" class="rounded-lg border border-light-outline-variant px-3 py-2 text-sm sm:col-span-2"><button class="rounded-lg bg-light-primary px-3 py-2 text-sm font-semibold text-white">Save service</button></form></details><button class="rounded-lg border border-light-error px-3 py-2 text-label-sm font-semibold text-light-error" [disabled]="workingId() === service.id" (click)="disableService(biller, service)">Disable service</button></div></details> }</div>
+              </div>
+            }</div> }
           </article>
           <article class="rounded-2xl border border-light-outline-variant bg-light-surface-container-lowest p-5"><p class="font-headline text-title-lg">Admin responsibilities</p><ul class="mt-3 list-inside list-disc space-y-2 text-body-sm text-light-on-surface-variant"><li>Approve or reject user bill requests. Approval captures the reserved amount; rejection releases it to the available balance.</li><li>Approve eligible customer verification.</li><li>Run settlement reconciliation and review flagged differences.</li><li>Manage the active biller catalog through audited actions.</li></ul></article>
         </section>
@@ -106,6 +126,67 @@ export class AdminPage implements OnInit {
     this.catalogError.set('');
     this.api.billers().subscribe({ next: (rows) => this.billers.set(rows), error: (error: Error) => this.catalogError.set(error.message) });
   }
+  addBiller(event: Event): void {
+    event.preventDefault();
+    const form = event.currentTarget as HTMLFormElement;
+    const values = new FormData(form);
+    const reason = this.formText(values, 'reason');
+    this.workingId.set('catalog');
+    this.api.addBiller({
+      code: this.formText(values, 'code'), name: this.formText(values, 'name'),
+      protocolType: this.formText(values, 'protocolType'), responseMode: this.formText(values, 'responseMode'),
+      adapterKey: this.formText(values, 'adapterKey'), requestTimeoutSeconds: Number(values.get('requestTimeoutSeconds')),
+    }, reason).subscribe({
+      next: (biller) => { this.workingId.set(''); this.notice.set(`${biller.code} was added to the catalog.`); form.reset(); this.loadCatalog(); },
+      error: (error: Error) => { this.workingId.set(''); this.notice.set(error.message); },
+    });
+  }
+  updateBiller(event: Event, biller: Biller): void {
+    event.preventDefault();
+    const values = new FormData(event.currentTarget as HTMLFormElement);
+    this.workingId.set(biller.id);
+    this.api.updateBiller(biller.code, {
+      name: this.formText(values, 'name'), protocolType: this.formText(values, 'protocolType'),
+      responseMode: this.formText(values, 'responseMode'), adapterKey: this.formText(values, 'adapterKey'),
+      requestTimeoutSeconds: Number(values.get('requestTimeoutSeconds')),
+    }, this.formText(values, 'reason')).subscribe({
+      next: () => { this.workingId.set(''); this.notice.set(`${biller.code} was updated.`); this.loadCatalog(); },
+      error: (error: Error) => { this.workingId.set(''); this.notice.set(error.message); },
+    });
+  }
+  addService(event: Event, biller: Biller): void {
+    event.preventDefault();
+    const form = event.currentTarget as HTMLFormElement;
+    const values = new FormData(form);
+    let requiredFields;
+    try { requiredFields = this.parseFields(this.formText(values, 'requiredFields')); }
+    catch (error) { this.notice.set(error instanceof Error ? error.message : 'Required fields JSON is invalid.'); return; }
+    this.workingId.set(biller.id);
+    this.api.addBillerService(biller.code, {
+      code: this.formText(values, 'code'), name: this.formText(values, 'name'),
+      category: this.formText(values, 'category'), amountMode: this.formText(values, 'amountMode'),
+      minimumAmount: Number(values.get('minimumAmount')), maximumAmount: Number(values.get('maximumAmount')), requiredFields,
+    }, this.formText(values, 'reason')).subscribe({
+      next: () => { this.workingId.set(''); this.notice.set(`Service added to ${biller.code}.`); form.reset(); this.loadCatalog(); },
+      error: (error: Error) => { this.workingId.set(''); this.notice.set(error.message); },
+    });
+  }
+  updateService(event: Event, biller: Biller, service: Biller['services'][number]): void {
+    event.preventDefault();
+    const values = new FormData(event.currentTarget as HTMLFormElement);
+    let requiredFields;
+    try { requiredFields = this.parseFields(this.formText(values, 'requiredFields')); }
+    catch (error) { this.notice.set(error instanceof Error ? error.message : 'Required fields JSON is invalid.'); return; }
+    this.workingId.set(service.id);
+    this.api.updateBillerService(biller.code, service.code, {
+      name: this.formText(values, 'name'), category: this.formText(values, 'category'),
+      amountMode: this.formText(values, 'amountMode'), minimumAmount: Number(values.get('minimumAmount')),
+      maximumAmount: Number(values.get('maximumAmount')), requiredFields,
+    }, this.formText(values, 'reason')).subscribe({
+      next: () => { this.workingId.set(''); this.notice.set(`${service.code} was updated.`); this.loadCatalog(); },
+      error: (error: Error) => { this.workingId.set(''); this.notice.set(error.message); },
+    });
+  }
   disableBiller(biller: Biller): void {
     const reason = window.prompt(`Reason for disabling ${biller.code}:`);
     if (!reason?.trim()) return;
@@ -114,6 +195,33 @@ export class AdminPage implements OnInit {
       next: () => { this.workingId.set(''); this.billers.update((rows) => rows.filter((row) => row.id !== biller.id)); this.notice.set(`${biller.code} was disabled for new operations.`); },
       error: (error: Error) => { this.workingId.set(''); this.notice.set(error.message); },
     });
+  }
+  disableService(biller: Biller, service: Biller['services'][number]): void {
+    const reason = window.prompt(`Reason for disabling ${biller.code}/${service.code}:`);
+    if (!reason?.trim()) return;
+    this.workingId.set(service.id);
+    this.api.disableBillerService(biller.code, service.code, reason.trim()).subscribe({
+      next: () => {
+        this.workingId.set('');
+        this.billers.update((rows) => rows.map((row) => row.id === biller.id
+          ? { ...row, services: row.services.filter((item) => item.id !== service.id) } : row));
+        this.notice.set(`${service.code} was disabled for new operations.`);
+      },
+      error: (error: Error) => { this.workingId.set(''); this.notice.set(error.message); },
+    });
+  }
+  fieldsJson(service: Biller['services'][number]): string { return JSON.stringify(service.requiredFields, null, 2); }
+  private formText(values: FormData, key: string): string { return String(values.get(key) ?? '').trim(); }
+  private parseFields(text: string): Biller['services'][number]['requiredFields'] {
+    if (!text.trim()) return [];
+    const fields: unknown = JSON.parse(text);
+    if (!Array.isArray(fields) || fields.some((field) => typeof field !== 'object' || field === null
+      || typeof field.key !== 'string' || typeof field.displayName !== 'string' || typeof field.dataType !== 'string'
+      || typeof field.isRequired !== 'boolean' || (field.validationPattern !== null && typeof field.validationPattern !== 'string')
+      || typeof field.sortOrder !== 'number')) {
+      throw new Error('Required fields must be a JSON array with key, displayName, dataType, isRequired, validationPattern, and sortOrder.');
+    }
+    return fields;
   }
   approve(account: CustomerAccount): void {
     this.workingId.set(account.customerId);

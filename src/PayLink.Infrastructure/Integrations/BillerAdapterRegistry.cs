@@ -13,8 +13,13 @@ public sealed class BillerAdapterRegistry : IBillerAdapterRegistry
     {
         var registry = new Dictionary<string, IBillerAdapter>(StringComparer.OrdinalIgnoreCase);
         foreach (var adapter in adapters)
+        {
             if (!registry.TryAdd(adapter.AdapterKey, adapter))
+            {
                 throw new InvalidOperationException($"More than one biller adapter is registered for key '{adapter.AdapterKey}'.");
+            }
+        }
+
         _adapters = registry;
     }
 

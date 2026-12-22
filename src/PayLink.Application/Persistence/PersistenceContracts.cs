@@ -39,6 +39,7 @@ public interface IFundHoldRepository
 public interface IAgentFundingAuthorizer
 {
     Task<bool> IsAuthorizedAsync(Guid agentId, Guid customerId, string consentReference, CancellationToken cancellationToken);
+    Task GrantAsync(Guid agentId, Guid customerId, string consentReference, DateTimeOffset grantedAt, CancellationToken cancellationToken);
 }
 
 /// <summary>Runs a callback and all tracked changes in one relational transaction.</summary>

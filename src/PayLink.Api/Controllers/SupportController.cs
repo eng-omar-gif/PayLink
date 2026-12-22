@@ -16,7 +16,10 @@ public sealed class SupportController(ISupportService support) : CustomerApiCont
                 new CreateSupportTicketRequest(body.Category, body.Subject, body.Message), cancellationToken);
             return StatusCode(StatusCodes.Status201Created, ticket);
         }
-        catch (ArgumentException exception) { return BadRequest(new { error = exception.Message }); }
+        catch (ArgumentException exception)
+        {
+            return BadRequest(new { error = exception.Message });
+        }
     }
 
     [HttpGet]

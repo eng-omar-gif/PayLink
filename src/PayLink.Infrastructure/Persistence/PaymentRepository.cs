@@ -34,6 +34,39 @@ public sealed class PaymentRepository(PayLinkDbContext db) : IPaymentRepository
     public Task<Payment?> GetPersistedByReferenceAsync(string reference, CancellationToken cancellationToken)
         => db.Payments.AsNoTracking().Include(x => x.History).SingleOrDefaultAsync(x => x.Reference == reference, cancellationToken);
 
+    public async Task<IReadOnlyList<PaymentStatusQuery>> ListDueForStatusRequeryAsync(DateTimeOffset at, int take, CancellationToken cancellationToken)
+        => await (from payment in db.Payments.AsNoTracking()
+                  join biller in db.Billers.AsNoTracking() on payment.BillerId equals biller.Id
+                  where payment.Status == PaymentState.Unknown && payment.NextStatusRequeryAt <= at
+                  orderby payment.NextStatusRequeryAt
+                  select new PaymentStatusQuery(payment.Reference, biller.AdapterKey))
+            .Take(Math.Clamp(take, 1, 500))
+            .ToListAsync(cancellationToken);
+
+    public async Task<IReadOnlyList<AdminDailyBillerTotals>> GetDailyTotalsAsync(DateTimeOffset fromInclusive, DateTimeOffset toExclusive, CancellationToken cancellationToken)
+    {
+        var payments = await (from payment in db.Payments.AsNoTracking()
+                              join biller in db.Billers.AsNoTracking() on payment.BillerId equals biller.Id
+                              where payment.CreatedAt >= fromInclusive && payment.CreatedAt < toExclusive
+                              select new { biller.Code, payment.Reference, payment.AgentId, payment.Status, payment.FeeAmount })
+            .ToListAsync(cancellationToken);
+        var commissionReferences = payments.Where(x => x.AgentId.HasValue)
+            .Select(x => $"COMMISSION-{x.Reference}").ToArray();
+        var commissions = commissionReferences.Length == 0
+            ? new Dictionary<string, decimal>(StringComparer.Ordinal)
+            : await db.LedgerEntries.AsNoTracking()
+                .Where(x => x.Type == LedgerEntryType.AgentCommissionCredit && commissionReferences.Contains(x.Reference))
+                .ToDictionaryAsync(x => x.Reference, x => x.AvailableDelta, cancellationToken);
+
+        return payments.GroupBy(x => x.Code, StringComparer.OrdinalIgnoreCase)
+            .Select(group => new AdminDailyBillerTotals(group.Key, group.Count(),
+                group.Where(x => x.Status == PaymentState.Completed).Sum(x => x.FeeAmount),
+                group.Sum(x => commissions.GetValueOrDefault($"COMMISSION-{x.Reference}")),
+                group.Count(x => x.Status is PaymentState.Failed or PaymentState.Rejected or PaymentState.Refunded)))
+            .OrderBy(x => x.BillerCode, StringComparer.OrdinalIgnoreCase)
+            .ToArray();
+    }
+
     public async Task<IReadOnlyList<AdminPaymentSummary>> ListRecentForAdminAsync(int take, CancellationToken cancellationToken)
         => await (from payment in db.Payments.AsNoTracking()
                   join biller in db.Billers.AsNoTracking() on payment.BillerId equals biller.Id
@@ -88,7 +121,10 @@ public sealed class PaymentRepository(PayLinkDbContext db) : IPaymentRepository
 
     public async Task SaveChangesAsync(CancellationToken cancellationToken)
     {
-        try { await db.SaveChangesAsync(cancellationToken); }
+        try
+        {
+            await db.SaveChangesAsync(cancellationToken);
+        }
         catch (DbUpdateConcurrencyException exception)
         {
             var conflictingEntities = exception.Entries

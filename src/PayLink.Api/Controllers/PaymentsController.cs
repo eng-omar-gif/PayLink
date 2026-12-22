@@ -25,7 +25,11 @@ public sealed class PaymentsController(IPaymentService payments) : CustomerApiCo
     public async Task<IActionResult> Get(string paymentReference, CancellationToken cancellationToken)
     {
         var details = await payments.GetByReferenceAsync(paymentReference, cancellationToken);
-        if (details is null || details.CustomerId != CurrentCustomerId) return NotFound();
+        if (details is null || details.CustomerId != CurrentCustomerId)
+        {
+            return NotFound();
+        }
+
         return Ok(new { payment = details.Payment, history = details.History });
     }
 

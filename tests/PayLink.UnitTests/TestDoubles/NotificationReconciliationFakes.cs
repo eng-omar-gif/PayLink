@@ -125,6 +125,10 @@ internal sealed class FakePaymentRepository : IPaymentRepository
     public Task<Payment?> GetPersistedByReferenceAsync(string reference, CancellationToken cancellationToken) => Task.FromResult(Payments.GetValueOrDefault(reference));
     public Task<IReadOnlyList<AdminPaymentSummary>> ListRecentForAdminAsync(int take, CancellationToken cancellationToken)
         => Task.FromResult<IReadOnlyList<AdminPaymentSummary>>([]);
+    public Task<IReadOnlyList<PaymentStatusQuery>> ListDueForStatusRequeryAsync(DateTimeOffset at, int take, CancellationToken cancellationToken)
+        => Task.FromResult<IReadOnlyList<PaymentStatusQuery>>([]);
+    public Task<IReadOnlyList<AdminDailyBillerTotals>> GetDailyTotalsAsync(DateTimeOffset fromInclusive, DateTimeOffset toExclusive, CancellationToken cancellationToken)
+        => Task.FromResult<IReadOnlyList<AdminDailyBillerTotals>>([]);
     public Task<PaymentQuote?> GetQuoteAsync(Guid quoteId, CancellationToken cancellationToken) => throw new NotSupportedException();
     public Task AddQuoteAsync(PaymentQuote quote, CancellationToken cancellationToken) => throw new NotSupportedException();
     public Task<IdempotencyRecord?> GetIdempotencyAsync(Guid customerId, string operation, string key, CancellationToken cancellationToken) => throw new NotSupportedException();

@@ -20,10 +20,15 @@ public sealed class NotificationService(
         var kind = KindName(paymentEvent.Kind);
         // The same event can arrive twice (an idempotent payment replay, a callback retry). Send it once.
         if (await notifications.ExistsAsync(paymentEvent.PaymentReference, kind, cancellationToken))
+        {
             return await notifications.ListForPaymentAsync(paymentEvent.PaymentReference, cancellationToken);
+        }
 
         var customer = await accounts.GetCustomerAsync(paymentEvent.CustomerId, cancellationToken);
-        if (customer is null) return [];
+        if (customer is null)
+        {
+            return [];
+        }
 
         var text = BuildText(paymentEvent);
         var now = timeProvider.GetUtcNow();
@@ -35,11 +40,18 @@ public sealed class NotificationService(
             NotificationChannel.Push, customer.Id.ToString(), text, now));
 
         // Save the requests first, so a crash while sending still leaves a record.
-        foreach (var message in created) notifications.Add(message);
+        foreach (var message in created)
+        {
+            notifications.Add(message);
+        }
+
         await notifications.SaveChangesAsync(cancellationToken);
 
         foreach (var message in created)
+        {
             await retry.DeliverAsync(message, providers.FirstOrDefault(x => x.Channel == message.Channel), cancellationToken);
+        }
+
         await notifications.SaveChangesAsync(cancellationToken);
         return created;
     }

@@ -8,7 +8,11 @@ public sealed class IdempotencyRecord
     public IdempotencyRecord(Guid id, Guid customerId, string operationType, string key,
         string requestFingerprint, DateTimeOffset createdAt)
     {
-        if (id == Guid.Empty || customerId == Guid.Empty) throw new ArgumentException("Id and customer are required.");
+        if (id == Guid.Empty || customerId == Guid.Empty)
+        {
+            throw new ArgumentException("Id and customer are required.");
+        }
+
         Id = id;
         CustomerId = customerId;
         OperationType = Required(operationType, nameof(operationType), 30);
@@ -33,8 +37,16 @@ public sealed class IdempotencyRecord
 
     public void AssociatePayment(Guid paymentId)
     {
-        if (paymentId == Guid.Empty) throw new ArgumentException("Payment id is required.", nameof(paymentId));
-        if (PaymentId.HasValue && PaymentId != paymentId) throw new InvalidOperationException("Idempotency key is already associated with another payment.");
+        if (paymentId == Guid.Empty)
+        {
+            throw new ArgumentException("Payment id is required.", nameof(paymentId));
+        }
+
+        if (PaymentId.HasValue && PaymentId != paymentId)
+        {
+            throw new InvalidOperationException("Idempotency key is already associated with another payment.");
+        }
+
         PaymentId = paymentId;
     }
 

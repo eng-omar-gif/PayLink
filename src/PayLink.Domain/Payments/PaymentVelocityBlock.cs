@@ -7,9 +7,20 @@ public sealed class PaymentVelocityBlock
 
     public PaymentVelocityBlock(Guid id, Guid customerId, DateTimeOffset startsAt, DateTimeOffset expiresAt)
     {
-        if (id == Guid.Empty || customerId == Guid.Empty) throw new ArgumentException("Block and customer identifiers are required.");
-        if (expiresAt <= startsAt) throw new ArgumentException("Block expiry must follow its start.", nameof(expiresAt));
-        Id = id; CustomerId = customerId; StartsAt = startsAt; ExpiresAt = expiresAt;
+        if (id == Guid.Empty || customerId == Guid.Empty)
+        {
+            throw new ArgumentException("Block and customer identifiers are required.");
+        }
+
+        if (expiresAt <= startsAt)
+        {
+            throw new ArgumentException("Block expiry must follow its start.", nameof(expiresAt));
+        }
+
+        Id = id;
+        CustomerId = customerId;
+        StartsAt = startsAt;
+        ExpiresAt = expiresAt;
     }
 
     public Guid Id { get; private set; }

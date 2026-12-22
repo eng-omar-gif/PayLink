@@ -27,7 +27,10 @@ public sealed class WalletRepository(PayLinkDbContext db) :
     {
         var contact = normalizedContact.Trim().ToUpperInvariant();
         var exact = await db.Customers.SingleOrDefaultAsync(x => x.ContactIdentifier == contact, cancellationToken);
-        if (exact is not null || contact.Contains('@')) return exact;
+        if (exact is not null || contact.Contains('@'))
+        {
+            return exact;
+        }
 
         var phone = NormalizeEgyptianPhone(contact);
         var candidates = await db.Customers.AsNoTracking().Where(x => x.PhoneNumber != null).ToListAsync(cancellationToken);
@@ -38,9 +41,20 @@ public sealed class WalletRepository(PayLinkDbContext db) :
     private static string NormalizeEgyptianPhone(string value)
     {
         var digits = new string(value.Where(char.IsDigit).ToArray());
-        if (digits.StartsWith("0020", StringComparison.Ordinal)) digits = digits[4..];
-        else if (digits.StartsWith("20", StringComparison.Ordinal) && digits.Length == 12) digits = digits[2..];
-        if (digits.Length == 10 && digits.StartsWith('1')) digits = "0" + digits;
+        if (digits.StartsWith("0020", StringComparison.Ordinal))
+        {
+            digits = digits[4..];
+        }
+        else if (digits.StartsWith("20", StringComparison.Ordinal) && digits.Length == 12)
+        {
+            digits = digits[2..];
+        }
+
+        if (digits.Length == 10 && digits.StartsWith('1'))
+        {
+            digits = "0" + digits;
+        }
+
         return digits;
     }
     public void AddCustomer(Customer customer) => db.Customers.Add(customer);
@@ -90,6 +104,22 @@ public sealed class WalletRepository(PayLinkDbContext db) :
                 && x.RevokedAt == null,
             cancellationToken);
 
+    public async Task GrantAsync(Guid agentId, Guid customerId, string consentReference, DateTimeOffset grantedAt, CancellationToken cancellationToken)
+    {
+        if (await IsAuthorizedAsync(agentId, customerId, consentReference, cancellationToken)) return;
+        db.AgentFundingConsents.Add(new AgentFundingConsent(Guid.NewGuid(), agentId, customerId, consentReference, grantedAt));
+        try
+        {
+            await db.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateException ex) when (IsUniqueViolation(ex))
+        {
+            foreach (var entry in db.ChangeTracker.Entries<AgentFundingConsent>().Where(x => x.State == EntityState.Added).ToList())
+                entry.State = EntityState.Detached;
+            throw new PersistenceConflictException(ex);
+        }
+    }
+
     public async Task<T> ExecuteAsync<T>(Func<CancellationToken, Task<T>> operation, CancellationToken cancellationToken)
     {
         // Serializable isolation keeps balance checks and their corresponding ledger writes in one unit.
@@ -134,10 +164,22 @@ public sealed class WalletRepository(PayLinkDbContext db) :
 
     public async Task SaveChangesAsync(CancellationToken cancellationToken)
     {
-        try { await db.SaveChangesAsync(cancellationToken); }
-        catch (DbUpdateConcurrencyException ex) { throw new WalletConcurrencyException(ex); }
-        catch (DbUpdateException ex) when (IsUniqueViolation(ex)) { throw new PersistenceConflictException(ex); }
-        catch (DbUpdateException ex) when (IsSerializationFailure(ex)) { throw new WalletConcurrencyException(ex); }
+        try
+        {
+            await db.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateConcurrencyException ex)
+        {
+            throw new WalletConcurrencyException(ex);
+        }
+        catch (DbUpdateException ex) when (IsUniqueViolation(ex))
+        {
+            throw new PersistenceConflictException(ex);
+        }
+        catch (DbUpdateException ex) when (IsSerializationFailure(ex))
+        {
+            throw new WalletConcurrencyException(ex);
+        }
     }
 
     private static bool IsUniqueViolation(DbUpdateException exception)
@@ -150,6 +192,8 @@ public sealed class WalletRepository(PayLinkDbContext db) :
         foreach (var entry in db.ChangeTracker.Entries()
                      .Where(entry => entry.Entity is WalletEntity or FundHold or LedgerEntry)
                      .ToList())
+        {
             entry.State = EntityState.Detached;
+        }
     }
 }

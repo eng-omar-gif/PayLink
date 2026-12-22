@@ -35,11 +35,22 @@ public sealed class MockBillerSimulator : HttpMessageHandler
     /// <returns>Completion after all configured callback deliveries.</returns>
     public async Task SimulateTopUpNetCallbackAsync(TopUpNetCallback callback, CancellationToken cancellationToken = default)
     {
-        if (_topUpCallback is null) throw new InvalidOperationException("A TopUpNet callback receiver was not configured for the simulator.");
+        if (_topUpCallback is null)
+        {
+            throw new InvalidOperationException("A TopUpNet callback receiver was not configured for the simulator.");
+        }
+
         var scenario = _scenarios.TryGetValue("TopUpNet", out var configured) ? configured : MockBillerScenario.Success;
-        if (scenario.Delay > TimeSpan.Zero) await Task.Delay(scenario.Delay, cancellationToken);
+        if (scenario.Delay > TimeSpan.Zero)
+        {
+            await Task.Delay(scenario.Delay, cancellationToken);
+        }
+
         await _topUpCallback(callback, cancellationToken);
-        if (scenario.DuplicateCallback) await _topUpCallback(callback, cancellationToken);
+        if (scenario.DuplicateCallback)
+        {
+            await _topUpCallback(callback, cancellationToken);
+        }
     }
 
     /// <summary>Sends a simulated HTTP response following the selected biller protocol.</summary>
@@ -50,12 +61,25 @@ public sealed class MockBillerSimulator : HttpMessageHandler
     {
         var billerCode = GetBillerCode(request.RequestUri);
         if (request.RequestUri?.AbsolutePath.Contains("status", StringComparison.OrdinalIgnoreCase) == true)
+        {
             Interlocked.Increment(ref _statusQueryCount);
+        }
         else if (request.Method == HttpMethod.Post && request.RequestUri?.AbsolutePath.Contains("inquir", StringComparison.OrdinalIgnoreCase) != true)
+        {
             Interlocked.Increment(ref _paymentSubmissionCount);
+        }
+
         var scenario = _scenarios.TryGetValue(billerCode, out var configured) ? configured : MockBillerScenario.Success;
-        if (scenario.Delay > TimeSpan.Zero) await Task.Delay(scenario.Delay, cancellationToken);
-        if (scenario.Timeout) await Task.Delay(Timeout.InfiniteTimeSpan, cancellationToken);
+        if (scenario.Delay > TimeSpan.Zero)
+        {
+            await Task.Delay(scenario.Delay, cancellationToken);
+        }
+
+        if (scenario.Timeout)
+        {
+            await Task.Delay(Timeout.InfiniteTimeSpan, cancellationToken);
+        }
+
         var isStatus = request.RequestUri?.AbsolutePath.Contains("status", StringComparison.OrdinalIgnoreCase) == true;
         var path = request.RequestUri?.AbsolutePath ?? string.Empty;
         return billerCode switch
@@ -69,8 +93,16 @@ public sealed class MockBillerSimulator : HttpMessageHandler
     private static string GetBillerCode(Uri? uri)
     {
         var target = $"{uri?.Host}/{uri?.AbsolutePath}";
-        if (target.Contains("aqua", StringComparison.OrdinalIgnoreCase)) return "AquaCo";
-        if (target.Contains("topup", StringComparison.OrdinalIgnoreCase)) return "TopUpNet";
+        if (target.Contains("aqua", StringComparison.OrdinalIgnoreCase))
+        {
+            return "AquaCo";
+        }
+
+        if (target.Contains("topup", StringComparison.OrdinalIgnoreCase))
+        {
+            return "TopUpNet";
+        }
+
         return "ElectroCo";
     }
 
@@ -100,8 +132,18 @@ public sealed class MockBillerSimulator : HttpMessageHandler
         var code = scenario.ErrorCode ?? (scenario.Outcome == "failed" ? "BILL_REFUSED" : "00");
         var responseName = isInquiry ? "InquiryResponse" : "PaymentResponse";
         var response = new XElement(responseName, new XElement("Code", code), new XElement("Message", code == "00" ? "Paid" : "Refused"));
-        if (isInquiry) { response.Add(new XElement("BillAmount", scenario.BillAmount.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture))); response.Add(new XElement("InquiryId", "mock-aqua-inquiry")); }
-        else response.Add(new XElement("TransactionId", "mock-aqua-tx"));
+        if (isInquiry)
+        {
+            response.Add(new XElement(
+                "BillAmount",
+                scenario.BillAmount.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)));
+            response.Add(new XElement("InquiryId", "mock-aqua-inquiry"));
+        }
+        else
+        {
+            response.Add(new XElement("TransactionId", "mock-aqua-tx"));
+        }
+
         var xml = scenario.MalformedResponse ? "<Envelope><Body>" : new XDocument(new XElement("Envelope", new XElement("Body", response))).ToString(SaveOptions.DisableFormatting);
         return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(xml, Encoding.UTF8, "text/xml") };
     }

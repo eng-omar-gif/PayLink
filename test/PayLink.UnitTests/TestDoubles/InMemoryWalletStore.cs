@@ -39,6 +39,8 @@ internal sealed class InMemoryWalletStore : IAccountRepository, IWalletRepositor
     public Task<FundHold?> GetByPaymentReferenceAsync(string paymentReference, CancellationToken cancellationToken) => Task.FromResult(_holds.GetValueOrDefault(paymentReference));
     public void AddHold(FundHold hold) => _pendingHolds.Add(hold);
     public Task<bool> IsAuthorizedAsync(Guid agentId, Guid customerId, string consentReference, CancellationToken cancellationToken) => Task.FromResult(true);
+    public Task GrantAsync(Guid agentId, Guid customerId, string consentReference, DateTimeOffset grantedAt, CancellationToken cancellationToken)
+        => Task.CompletedTask;
 
     public async Task<T> ExecuteAsync<T>(Func<CancellationToken, Task<T>> operation, CancellationToken cancellationToken)
     {

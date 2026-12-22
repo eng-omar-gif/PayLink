@@ -18,6 +18,8 @@ public static class PaymentStateMachine
     public static void EnsureTransition(PaymentState current, PaymentState next)
     {
         if (!CanTransition(current, next))
+        {
             throw new InvalidOperationException($"Payment cannot transition from {current} to {next}.");
+        }
     }
 }

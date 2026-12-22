@@ -21,10 +21,22 @@ public sealed class AquaCoAdapter(HttpClient client, AquaCoOptions options, ILog
     public Task<BillerPaymentResult> PayAsync(BillerPaymentRequest request, CancellationToken cancellationToken = default)
     {
         var error = ValidatePayment(request);
-        if (error is not null) return Task.FromResult(InvalidResult(error));
-        if (string.IsNullOrWhiteSpace(options.PaymentEndpoint)) return Task.FromResult(new BillerPaymentResult(BillerPaymentOutcome.Unknown, "endpoint_not_configured", "Payment status is being checked."));
+        if (error is not null)
+        {
+            return Task.FromResult(InvalidResult(error));
+        }
+
+        if (string.IsNullOrWhiteSpace(options.PaymentEndpoint))
+        {
+            return Task.FromResult(new BillerPaymentResult(BillerPaymentOutcome.Unknown, "endpoint_not_configured", "Payment status is being checked."));
+        }
+
         var account = request.CustomerInputs.TryGetValue("accountNumber", out var value) ? value : null;
-        if (string.IsNullOrWhiteSpace(account)) return Task.FromResult(InvalidResult("Water account number is required."));
+        if (string.IsNullOrWhiteSpace(account))
+        {
+            return Task.FromResult(InvalidResult("Water account number is required."));
+        }
+
         var xml = new XDocument(new XElement("Envelope", new XElement("Body", new XElement("PayWaterBill",
             new XElement("AccountId", account), new XElement("Amount", request.Amount.ToString("0.00", CultureInfo.InvariantCulture)),
             new XElement("ClientReference", request.PaymentReference)))));
@@ -38,23 +50,48 @@ public sealed class AquaCoAdapter(HttpClient client, AquaCoOptions options, ILog
     public async Task<BillerInquiryResult> InquireAsync(BillerInquiryRequest request, CancellationToken cancellationToken = default)
     {
         if (request is null || request.CustomerInputs is null || !request.CustomerInputs.TryGetValue("accountNumber", out var account) || string.IsNullOrWhiteSpace(account))
+        {
             return new(false, ReasonCode: "missing_account_number", CustomerMessage: "Water account number is required.");
-        if (string.IsNullOrWhiteSpace(options.InquiryEndpoint)) return new(false, ReasonCode: "inquiry_not_configured", CustomerMessage: "Water inquiry is temporarily unavailable.");
+        }
+
+        if (string.IsNullOrWhiteSpace(options.InquiryEndpoint))
+        {
+            return new(false, ReasonCode: "inquiry_not_configured", CustomerMessage: "Water inquiry is temporarily unavailable.");
+        }
+
         var xml = new XDocument(new XElement("Envelope", new XElement("Body", new XElement("InquireWaterBill", new XElement("AccountId", account)))));
         try
         {
             using var response = await SendXmlAsync(options.InquiryEndpoint, xml, "inquiry", cancellationToken);
-            if (response is null) return new(false, ReasonCode: "timeout", CustomerMessage: "Water inquiry is taking longer than expected.");
-            if (response.StatusCode == HttpStatusCode.NotFound) return new(false, ReasonCode: "bill_not_found", CustomerMessage: "No water bill was found for that account.");
+            if (response is null)
+            {
+                return new(false, ReasonCode: "timeout", CustomerMessage: "Water inquiry is taking longer than expected.");
+            }
+
+            if (response.StatusCode == HttpStatusCode.NotFound)
+            {
+                return new(false, ReasonCode: "bill_not_found", CustomerMessage: "No water bill was found for that account.");
+            }
+
             response.EnsureSuccessStatusCode();
             var root = await ReadXmlAsync(response, cancellationToken);
             var code = Value(root, "Code");
-            if (code is not ("00" or "SUCCESS")) return new(false, ReasonCode: code ?? "inquiry_failed", CustomerMessage: MapError(code));
+            if (code is not ("00" or "SUCCESS"))
+            {
+                return new(false, ReasonCode: code ?? "inquiry_failed", CustomerMessage: MapError(code));
+            }
+
             if (!decimal.TryParse(Value(root, "BillAmount"), NumberStyles.Number, CultureInfo.InvariantCulture, out var amount) || amount <= 0m || decimal.Round(amount, 2) != amount)
+            {
                 return new(false, ReasonCode: "malformed_response", CustomerMessage: "The water biller returned an unreadable amount.");
+            }
+
             return new(true, amount, BillerInquiryReference: Value(root, "InquiryId"));
         }
-        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { throw; }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
         catch (Exception exception) when (exception is HttpRequestException or System.Xml.XmlException or InvalidOperationException)
         {
             Logger.LogWarning(exception, "AquaCo inquiry could not be completed. BillerCode={BillerCode}", "AQUACO");
@@ -68,9 +105,17 @@ public sealed class AquaCoAdapter(HttpClient client, AquaCoOptions options, ILog
     /// <returns>A normalized status without sending a payment.</returns>
     public async Task<BillerPaymentResult> GetPaymentStatusAsync(string paymentReference, CancellationToken cancellationToken = default)
     {
-        if (string.IsNullOrWhiteSpace(paymentReference)) return InvalidResult("Payment reference is required.");
+        if (string.IsNullOrWhiteSpace(paymentReference))
+        {
+            return InvalidResult("Payment reference is required.");
+        }
+
         var xml = new XDocument(new XElement("Envelope", new XElement("Body", new XElement("GetPaymentStatus", new XElement("ClientReference", paymentReference)))));
-        if (string.IsNullOrWhiteSpace(options.StatusEndpoint)) return new(BillerPaymentOutcome.Unknown, "status_not_configured", "Payment status is being checked.");
+        if (string.IsNullOrWhiteSpace(options.StatusEndpoint))
+        {
+            return new(BillerPaymentOutcome.Unknown, "status_not_configured", "Payment status is being checked.");
+        }
+
         return await PostPaymentXmlAsync(options.StatusEndpoint, xml, paymentReference, cancellationToken);
     }
 
@@ -79,20 +124,43 @@ public sealed class AquaCoAdapter(HttpClient client, AquaCoOptions options, ILog
 
     private async Task<BillerPaymentResult> PostPaymentXmlAsync(string endpoint, XDocument xml, string reference, CancellationToken cancellationToken)
     {
-        if (string.IsNullOrWhiteSpace(endpoint)) return new(BillerPaymentOutcome.Unknown, "endpoint_not_configured", "Payment status is being checked.");
+        if (string.IsNullOrWhiteSpace(endpoint))
+        {
+            return new(BillerPaymentOutcome.Unknown, "endpoint_not_configured", "Payment status is being checked.");
+        }
+
         try
         {
             using var response = await SendXmlAsync(endpoint, xml, reference, cancellationToken);
-            if (response is null) return TimeoutResult();
+            if (response is null)
+            {
+                return TimeoutResult();
+            }
+
             response.EnsureSuccessStatusCode();
             var root = await ReadXmlAsync(response, cancellationToken);
             var code = Value(root, "Code");
-            if (code is "00" or "SUCCESS") return new(BillerPaymentOutcome.Success, BillerTransactionReference: Value(root, "TransactionId"));
-            if (code is "ACCEPTED" or "PENDING") return new(BillerPaymentOutcome.Pending);
-            if (code is null) return MalformedResult();
+            if (code is "00" or "SUCCESS")
+            {
+                return new(BillerPaymentOutcome.Success, BillerTransactionReference: Value(root, "TransactionId"));
+            }
+
+            if (code is "ACCEPTED" or "PENDING")
+            {
+                return new(BillerPaymentOutcome.Pending);
+            }
+
+            if (code is null)
+            {
+                return MalformedResult();
+            }
+
             return new(BillerPaymentOutcome.Failed, code, MapError(code));
         }
-        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { throw; }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
         catch (Exception exception) when (exception is HttpRequestException or System.Xml.XmlException or InvalidOperationException)
         {
             Logger.LogWarning(exception, "AquaCo response failed to parse or transport. BillerCode={BillerCode} PaymentReference={PaymentReference}", "AQUACO", reference);
