@@ -1,84 +1,146 @@
-# PayLink
+<div align="center">
 
-PayLink is a bill-payment and digital-wallet backend developed as a university year-work project.
+# SAHL
 
-It allows customers to pay electricity, water, mobile, and internet bills using money stored in their digital wallets. The system communicates with billers, manages payment processing, calculates service fees, and handles failed payments and refunds.
+**Your bills. One simple payment.**
 
-## Technology Stack
+A digital wallet and bill-payment application that makes everyday payments clear, trackable and straightforward.
 
-- **Backend:** ASP.NET Core (.NET 9)
-- **Database:** SQL Server with Entity Framework Core
-- **Testing:** xUnit
-- **Containerization:** Docker and Docker Compose
-- **CI:** GitHub Actions
+![.NET](https://img.shields.io/badge/.NET-9-512BD4?logo=dotnet&logoColor=white)
+![Angular](https://img.shields.io/badge/Angular-21-DD0031?logo=angular&logoColor=white)
+![SQL Server](https://img.shields.io/badge/SQL%20Server-EF%20Core-CC2927)
+![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)
+![Status](https://img.shields.io/badge/status-demonstration-orange)
 
-## Project Structure
+[Quick start](#quick-start) · [Architecture](#architecture) · [Testing](#build-and-quality-checks) · [Documentation](#documentation)
+
+</div>
+
+> [!WARNING]
+> SAHL is a **development and demonstration project**, not a live financial service. Wallet funding and biller interactions are simulated, and it is not approved for handling real customer funds.
+
+---
+
+## Table of contents
+
+- [Overview](#overview)
+- [Features](#features)
+- [Technology stack](#technology-stack)
+- [Architecture](#architecture)
+- [Repository layout](#repository-layout)
+- [Quick start](#quick-start)
+- [Running the API without Docker](#running-the-api-without-docker-windows)
+- [Build and quality checks](#build-and-quality-checks)
+- [Project status](#project-status)
+- [Documentation](#documentation)
+- [License](#license)
+
+## Overview
+
+With SAHL, customers can manage a wallet, review activity, inquire about supported bills and follow a payment from request to recorded outcome. The project pairs an Angular web application with an ASP.NET Core API and a modular .NET backend, and ships with a complete local demonstration environment.
+
+> [!NOTE]
+> The product is called **SAHL** in the user interface. `PayLink` remains the solution, service and project name in the backend code.
+
+## Features
+
+| Capability | Description |
+| --- | --- |
+| **Customer accounts** | Registration, sign-in, profile access and password changes with bearer-token authentication |
+| **Wallet** | Available and held balances, activity, transaction history and transfer flows |
+| **Bill payments** | Service browsing, bill inquiry, fee and total review, and payment submission |
+| **Payment safeguards** | Payment references, idempotency support, lifecycle handling, wallet holds and recorded outcomes |
+| **Funding (simulated)** | Card funding and consent-checked agent cash funding |
+| **Customer support** | Notifications, support tickets and payment details |
+| **Operations** | Admin workspace for operational views and reconciliation data |
+| **Mock billers** | Local ElectroCo, AquaCo and TopUpNet services for testing integrations without live providers |
+
+## Technology stack
+
+| Layer | Technology |
+| --- | --- |
+| Web application | Angular 21, TypeScript, Angular Material, Tailwind CSS |
+| HTTP API | ASP.NET Core on .NET 9 |
+| Data access | Entity Framework Core, SQL Server |
+| Biller simulation | ASP.NET Core mock-biller host |
+| Testing | xUnit; Angular test, lint and build scripts |
+| Local orchestration | Docker Compose |
+
+## Architecture
+
+The backend is a **layered modular monolith**, and the Angular application communicates with it over HTTP.
+
+```mermaid
+flowchart LR
+    Web[Angular web app] -->|HTTP| Api[PayLink.Api]
+    Api --> App[PayLink.Application]
+    App --> Domain[PayLink.Domain]
+    Infra[PayLink.Infrastructure] -.implements.-> App
+    Infra --> Db[(SQL Server)]
+    Infra --> Billers[Mock billers]
+```
+
+| Project | Responsibility |
+| --- | --- |
+| `PayLink.Api` | Receives HTTP requests; handles authentication and health endpoints |
+| `PayLink.Application` | Coordinates use cases and defines service contracts |
+| `PayLink.Domain` | Owns the domain model and business rules |
+| `PayLink.Infrastructure` | Implements persistence and provider-facing adapters |
+| `PayLink.MockBillers` | Provides local biller integrations for development and demonstration |
+
+Database schema changes are managed as EF Core migrations in `src/PayLink.Infrastructure/Persistence/Migrations`. The local Compose setup applies them on startup. Production migration and rollback procedures require a separately reviewed deployment process.
+
+## Repository layout
 
 ```text
 PayLink/
 ├── src/
-│   ├── PayLink.Api/              # ASP.NET Core HTTP API
-│   ├── PayLink.Application/      # Use cases and contracts
-│   ├── PayLink.Domain/           # Business model and rules
-│   ├── PayLink.Infrastructure/   # SQL Server and biller adapters
-│   └── PayLink.MockBillers/      # Mock biller host
-├── tests/                        # Unit, integration, architecture tests
-├── frontend/                     # Angular application
-├── docs/                         # Requirements, design, operations, Phase 2 map
-├── Dockerfile
-├── compose.yaml
-└── .github/workflows/    # GitHub Actions workflows
+│   ├── PayLink.Api/              # HTTP API, authentication, health endpoints
+│   ├── PayLink.Application/      # Use cases and service contracts
+│   ├── PayLink.Domain/           # Domain model and business rules
+│   ├── PayLink.Infrastructure/   # EF Core persistence and external adapters
+│   └── PayLink.MockBillers/      # Simulated biller host
+├── frontend/                     # SAHL Angular application
+├── tests/
+│   ├── PayLink.UnitTests/
+│   ├── PayLink.IntegrationTests/
+│   └── PayLink.ArchitectureTests/
+├── docs/                         # Requirements, architecture, decisions, audits
+├── compose.yaml                  # API, SQL Server and mock billers
+├── Dockerfile                    # API container
+└── PayLink.sln                   # .NET solution
 ```
 
-## Requirements
+## Quick start
 
-To run the project locally, install:
+### Prerequisites
 
-- [Docker Desktop](https://www.docker.com/products/docker-desktop/)
-- Git
+| Tool | Required for |
+| --- | --- |
+| [Docker Desktop](https://www.docker.com/products/docker-desktop/) with Compose | API, database and mock billers |
+| [Node.js](https://nodejs.org/) (compatible with the frontend toolchain) | Web application |
+| [.NET 9 SDK](https://dotnet.microsoft.com/download/dotnet/9.0) | Optional: running or building the API outside Docker |
 
-Docker Compose handles the API and database containers.
+### 1. Start the backend
 
-## Running the Project
-
-Clone the repository:
-
-```bash
-git clone <repository-url>
-cd PayLink
-```
-
-Start the API, SQL Server, and the three-protocol mock-biller host:
+From the repository root:
 
 ```bash
 docker compose up --build
 ```
 
-The services will be available at:
+The first run builds the local images and initializes the development database. The API applies configured development migrations at startup.
 
-| Service    | Address               |
-| ---------- | --------------------- |
-| API        | http://localhost:8080 |
-| SQL Server | localhost:1433        |
-| Mock billers | internal Compose network, port 5224 |
+| Component | Address |
+| --- | --- |
+| API | `http://localhost:8080` |
+| Readiness check | `http://localhost:8080/health/ready` |
+| SQL Server | `localhost:1433` |
+| Mock billers | Internal Compose network, port `5224` |
 
-The database is configured automatically by Docker Compose.
+### 2. Start the web application
 
-The backend includes biller inquiry and immutable quotes, payment lifecycle and idempotency records, configured fee rules, limit and velocity checks, wallet holds, biller adapters, payment history, notifications, support tickets, and reconciliation endpoints. Some capabilities remain intentionally unavailable: agent payments/commission credits, customer refunds, real card funding, password recovery, verification challenges, and real notification delivery. The specific Phase 2 status and code locations are tracked in [the implementation map](docs/phase-2-implementation-map.md).
-
-The API also includes customer registration and account lookup, verification approval, wallet balance and transaction-history reads, simulated card funding, consent-checked agent cash funding, and payment hold/capture/release operations through the `IWalletService` application contract.
-
-Customer accounts now use password hashing and ASP.NET Core bearer tokens. Customer-specific account, wallet, funding and payment routes require authentication and derive the customer identity from the signed-in token; a supplied customer ID cannot grant access to another customer's records. Agent cash funding still requires an active customer consent record.
-
-## Local Angular integration
-
-Start SQL Server and the API from this folder:
-
-```bash
-docker compose up --build
-```
-
-In another terminal, start the Angular app:
+In a second terminal:
 
 ```bash
 cd frontend
@@ -86,64 +148,74 @@ npm install
 npm run dev
 ```
 
-Open `http://localhost:3000`. The Angular API base URL is configured in `frontend/src/environments/environment.ts` and defaults to `http://localhost:8080/api`.
+Open [http://localhost:3000](http://localhost:3000). The API base URL defaults to `http://localhost:8080/api` and is set in `frontend/src/environments/environment.ts`.
 
-Open `http://localhost:3000`, choose **Create Account**, and register with an email address or phone number and a password of at least 8 characters containing a letter and a number. Sign in with the same contact and password. The API returns a one-hour bearer token, which the browser keeps in session storage and sends automatically with protected requests. Closing the browser session signs the customer out. The Development API applies the credentials migration at startup; existing accounts created before this migration have no password and must be registered through an approved recovery process rather than assigned a shared default password.
+### 3. Create an account
 
-The UI connects to the API for registration/sign-in, profile and password changes, wallet history, simulated funding, transfers, bill inquiry/payment, notifications, and support tickets. Simulated card funding is not a real payment-provider integration. Database migrations are stored in `src/PayLink.Infrastructure/Persistence/Migrations`; startup applies them only when `Database__MigrateOnStartup=true`. For a reviewed production release that includes a migration, set `DATABASE_MIGRATE_ON_STARTUP=true` on the deployment host, deploy and wait for `/health/ready`, then reset it to `false`. Back up the database and rehearse the migration and rollback plan before production; the new wallet-identifier migration preserves internal wallet UUIDs and backfills each existing wallet with a random unique 16-digit public identifier.
+Register from the sign-in screen, then sign in with the same contact and password.
 
-### Run without Docker (Windows LocalDB)
+- Passwords need at least eight characters, including a letter and a number.
+- The API issues a one-hour bearer token, which the browser stores for the current session and attaches to protected requests.
+- Signing out or ending the browser session clears the customer session.
 
-The Development settings use the installed `(localdb)\MSSQLLocalDB` instance and apply the repository's EF Core migrations when the API starts. Open one terminal in `PayLink/` and run:
+### Stopping the environment
+
+```bash
+docker compose down       # Stop containers, keep the database volume
+docker compose down -v    # Stop containers and delete local SQL Server data
+```
+
+## Running the API without Docker (Windows)
+
+The Development configuration uses the `(localdb)\MSSQLLocalDB` instance. Install SQL Server LocalDB, then run from the repository root:
 
 ```powershell
 dotnet run --project src/PayLink.Api/PayLink.Api.csproj --launch-profile http
 ```
 
-In a second terminal:
+Start the web application as described in [step 2](#2-start-the-web-application). The API listens on port `8080` and the web app on port `3000`. To use a different SQL Server, set the `ConnectionStrings__DefaultConnection` environment variable for the API.
 
-```powershell
-cd frontend
-npm run dev
-```
+## Build and quality checks
 
-The API uses `http://localhost:8080`; the browser UI uses `http://localhost:3000`. This local setup needs SQL Server LocalDB installed. To use another SQL Server, override `ConnectionStrings:DefaultConnection` with an environment variable named `ConnectionStrings__DefaultConnection` before starting the API. Docker Compose continues to use its own SQL Server connection override.
-
-## Stopping the Project
-
-Stop the containers:
-
-```bash
-docker compose down
-```
-
-To also delete the database volume and its stored data:
-
-```bash
-docker compose down -v
-```
-
-## Running Tests
-
-Run the unit tests using the .NET CLI:
+**Backend** (from the repository root):
 
 ```bash
 dotnet test PayLink.sln --configuration Release
 ```
 
-## Continuous Integration
+**Frontend** (from `frontend/`):
 
-GitHub Actions runs automatically on every push and pull request.
+```bash
+npm run lint
+npm test -- --watch=false
+npm run build
+```
 
-The workflow performs:
+## Project status
 
-1. Dependency restoration.
-2. Code formatting checks.
-3. Solution build.
-4. .NET tests with coverage collection and a 70% Domain line-coverage gate.
-5. Angular lint, unit tests, and production build.
-6. API container image build, published from pushes to `main`.
+SAHL is **not ready for public production deployment or real-money use**. External biller credentials, real payment processing, real notification delivery and a production operations setup are not provided as live services.
 
-## Project Status
+Customer authentication and ownership checks are implemented. The remaining production readiness work includes:
 
-The project is being developed in phases. Customer password authentication and ownership checks are implemented. Staff identity provisioning, recovery/verification flows, durable notification/reconciliation processing, real provider integrations, and production operations remain in progress. See [the Phase 2 implementation map](docs/phase-2-implementation-map.md) for current evidence and gaps.
+- [ ] Staff identity provisioning
+- [ ] Approved account recovery and verification flows
+- [ ] Verified callback security and replay defenses
+- [ ] Live provider integrations
+- [ ] Operational monitoring
+- [ ] Secure production configuration
+- [ ] End-to-end validation of financial and failure scenarios
+
+See the [production readiness report](docs/production/PRODUCTION_READINESS_REPORT.md) and [production audit](docs/production/PRODUCTION_AUDIT.md) for the current assessment.
+
+## Documentation
+
+| Document | Contents |
+| --- | --- |
+| [Requirements](docs/requirements/requirements.md) | Product requirements |
+| [Architecture document](docs/design/ArchitectureDocument.md) | System design |
+| [Quality and deployment](docs/design/architecture-quality-and-deployment.md) | Architecture quality and deployment |
+| [Decision records](docs/adr/) | Architecture decisions (ADRs) |
+
+## License
+
+No license file is currently included in this repository. Contact the project owner before redistributing or using the code beyond the permissions that apply to your copy.
